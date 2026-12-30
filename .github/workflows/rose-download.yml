@@ -12,7 +12,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo '0e67ff5c90d6af6aeb26e46b4af04209791799caa6b5519255a460dc3c3a5ea4  YoYo.apk' | sha256sum -c -
+          echo '33ae2ab68c280840531d55d6931420971d7b604b2f59c2479eeaf15964ef05e0  YoYo.apk' | sha256sum -c -
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify YoYo.apk
           gh release download rose-311 -p YoYo.apk -D /tmp/previous
           if ! gh release upload rose-311 YoYo.apk --clobber; then
