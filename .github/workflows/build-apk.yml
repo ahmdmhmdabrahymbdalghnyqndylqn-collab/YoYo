@@ -32,6 +32,10 @@ jobs:
         run: |
           gh release create "stage-$GITHUB_RUN_ID" nativeapp/build/outputs/apk/release/nativeapp-release-unsigned.apk --draft --target "$GITHUB_SHA" --title "Private staging $GITHUB_RUN_ID" --notes "Unsigned Android build for offline signing."
   preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [call, chat]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -114,7 +118,7 @@ jobs:
           ram-size: 2048M
           cores: 2
           target: default
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu off -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -feature -Vulkan
           disable-animations: true
           emulator-boot-timeout: 240
           script: |
@@ -128,39 +132,7 @@ jobs:
             adb shell pm grant com.yoyo.rose android.permission.RECORD_AUDIO
             adb shell settings put secure show_ime_with_hard_keyboard 1
             adb shell settings put system screen_off_timeout 600000
-            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
-            sleep 6
-            adb exec-out screencap -p > welcome.png
-            adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
-            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
-            sleep 10
-            adb exec-out screencap -p > chat.png
-            adb shell input swipe 540 570 540 1720 600
-            sleep 1
-            adb exec-out screencap -p > photo.png
-            sleep 5
-            adb exec-out screencap -p > typing.png
-            sleep 10
-            adb shell input keyevent 3
-            sleep 2
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
-            sleep 7
-            adb exec-out screencap -p > pin.png
-            adb logcat -d -s AndroidRuntime:E RoseVoice:I > runtime.txt
-            adb shell am force-stop com.yoyo.rose
-            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez duration true
-            sleep 25
-            adb shell input keyevent 3
-            sleep 12
-            adb shell input keyevent 223
-            sleep 118
-            adb shell input keyevent 224
-            adb shell input keyevent 82
-            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez resumeCall true
-            sleep 55
-            adb exec-out screencap -p > duration.png
-            adb logcat -d -s AndroidRuntime:E Duration:I | tail -50 >> runtime.txt
-            adb logcat -d -s AndroidRuntime:E RoseVoice:I | tail -40 >> runtime.txt
+            bash qa/${{ matrix.scenario }}.sh
       - name: Collect device screenshots
         if: always()
         env:
@@ -168,12 +140,16 @@ jobs:
         run: |
           ls -lh
           test ! -f runtime.txt || tail -55 runtime.txt
-          if ! test -s chat.png; then echo "::error::Failed before chat screenshot"; fi
-          test -s welcome.png && test -s chat.png && test -s pin.png || exit 1
-          gh release create "preview-$GITHUB_RUN_ID" chat.png photo.png pin.png welcome.png typing.png duration.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
-          grep -q "PASS connected" runtime.txt
-          grep -q "IME and quote passed" runtime.txt
-          grep -q "Hold, lock, release and send passed" runtime.txt
-          grep -q "Encrypted peer" runtime.txt
-          grep -q 'Playback, pause and resume passed' runtime.txt
-          if grep -q 'FATAL EXCEPTION'  runtime.txt; then exit 1; fi
+          tail -35 trace.txt || true
+          test -s runtime.txt
+          gh release create "preview-${{ matrix.scenario }}-$GITHUB_RUN_ID" *.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA ${{ matrix.scenario }} $GITHUB_RUN_ID" --notes "Isolated preview"
+          if grep -q 'FATAL EXCEPTION' runtime.txt; then exit 1; fi
+          if [ "${{ matrix.scenario }}" = call ]; then
+            grep -q "PASS connected" runtime.txt
+            grep -q "interactive false" runtime.txt
+          else
+            grep -q "IME and quote passed" runtime.txt
+            grep -q "Hold, lock, release and send passed" runtime.txt
+            grep -q "Encrypted peer" runtime.txt
+            grep -q 'Playback, pause and resume passed' runtime.txt
+          fi
