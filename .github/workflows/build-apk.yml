@@ -3,10 +3,10 @@ name: Build YOYO stable APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ rose-android ]
 
 concurrency:
-  group: yoyo-stable-build
+  group: yoyo-rose-build
   cancel-in-progress: true
 
 permissions:
@@ -59,10 +59,3 @@ jobs:
           name: YOYO-FIX
           path: YOYO-NEW.apk
           retention-days: 7
-      - name: Publish YOYO NEW
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          gh release delete yoyo-install-v2 --yes --cleanup-tag || true
-          gh release create yoyo-install-v2 YOYO-NEW.apk --target "$GITHUB_SHA" --title "YOYO NEW" --notes "Android 6+ build with update checks."
