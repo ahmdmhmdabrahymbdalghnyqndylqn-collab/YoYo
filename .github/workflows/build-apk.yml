@@ -101,6 +101,7 @@ jobs:
           }
           JAVA
           gradle :nativeapp:assembleDebug
+          gradle --stop
           sudo chmod 666 /dev/kvm
       - name: Verify launch on Android 14
         uses: reactivecircus/android-emulator-runner@v2
@@ -109,14 +110,18 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          profile: pixel_6
-          target: google_apis
+          profile: pixel_2
+          ram-size: 2048M
+          cores: 2
+          target: default
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -feature -Vulkan
           disable-animations: true
           emulator-boot-timeout: 240
           script: |
-            sleep 8
+            sleep 12
             adb shell input keyevent 82
+            adb shell wm size 720x1280
+            adb shell wm density 280
             adb shell settings put system font_scale 1.0
             adb install nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
             adb shell pm grant com.yoyo.rose android.permission.POST_NOTIFICATIONS || true
@@ -162,6 +167,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -lh
+          test ! -f runtime.txt || tail -55 runtime.txt
           if ! test -s chat.png; then echo "::error::Failed before chat screenshot"; fi
           test -s welcome.png && test -s chat.png && test -s pin.png || exit 1
           gh release create "preview-$GITHUB_RUN_ID" chat.png photo.png pin.png welcome.png typing.png duration.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
