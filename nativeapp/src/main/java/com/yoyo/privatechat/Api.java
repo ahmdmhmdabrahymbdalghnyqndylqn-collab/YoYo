@@ -11,8 +11,8 @@ public final class Api{
  public interface EntryDone{void done(String field,String error);}
  public static void entry(Context c,String name,String password,String invite,EntryDone done){entry(c,name,password,invite,false,done);}
  public static void entry(Context c,String name,String password,String invite,boolean recover,EntryDone done){pool.execute(()->{String field="general",error=null;try{
-  JSONObject body=new JSONObject().put("name",name).put("password",password).put("invite",invite).put("recover",recover).put("public_key",CryptoBox.publicKey());
-  Request req=new Request.Builder().url(BASE+"/functions/v1/yoyo-native-entry").header("apikey",KEY).post(RequestBody.create(body.toString(),MediaType.parse("application/json"))).build();
+  JSONObject body=new JSONObject().put("name",name).put("phone",password).put("invite",invite).put("recover",recover).put("public_key",CryptoBox.publicKey());
+  Request req=new Request.Builder().url(BASE+"/functions/v1/yoyo-rose-entry").header("apikey",KEY).post(RequestBody.create(body.toString(),MediaType.parse("application/json"))).build();
   try(Response response=HTTP.newCall(req).execute()){JSONObject data=new JSONObject(response.body()==null?"{}":response.body().string());
    if(!response.isSuccessful()){field=data.optString("field","general");error=data.optString("error","تعذر الدخول؛ حاول مجددًا");}
    else{JSONObject profile=data.getJSONObject("profile");Prefs.session(c,data.getJSONObject("session"));Prefs.put(c,"name",profile.getString("name"));Prefs.put(c,"avatar",profile.optString("avatar"));Prefs.put(c,"username",profile.getString("username"));Prefs.put(c,"slot",String.valueOf(profile.getInt("slot")));Prefs.put(c,"login_name",name.trim());Prefs.put(c,"self_profile",profile.toString());}

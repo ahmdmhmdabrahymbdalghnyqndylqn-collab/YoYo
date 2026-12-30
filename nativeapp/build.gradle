@@ -9,12 +9,12 @@ android {
     buildFeatures { buildConfig true }
     defaultConfig {
         buildConfigField 'String', 'OWNER_ENROLLMENT', '"' + (System.getenv('YOYO_OWNER_ENROLLMENT') ?: '') + '"'
-        buildConfigField 'String', 'GUEST_DOWNLOAD_URL', '"' + (System.getenv('YOYO_GUEST_DOWNLOAD_URL') ?: 'https://github.com/ahmdmhmdabrahymbdalghnyqndylqn-collab/YoYo/releases/download/yoyo-v1.5.0/YOYO-1.5.apk') + '"'
-        applicationId 'com.yoyo.installfix3'
+        buildConfigField 'String', 'GUEST_DOWNLOAD_URL', '"' + (System.getenv('YOYO_GUEST_DOWNLOAD_URL') ?: 'https://github.com/ahmdmhmdabrahymbdalghnyqndylqn-collab/YoYo/releases/download/rose-3/YoYo.apk') + '"'
+        applicationId 'com.yoyo.rose'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '2.0.0'
+        versionCode 30
+        versionName '3.0.0'
     }
 
     signingConfigs {
