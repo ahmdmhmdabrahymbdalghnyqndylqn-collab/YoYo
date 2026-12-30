@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [call, chat]
+        scenario: [call, chat, video]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -118,7 +118,7 @@ jobs:
           ram-size: 2048M
           cores: 2
           target: default
-          emulator-options: -no-window -gpu off -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu off -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-front emulated -camera-back none -feature -Vulkan
           disable-animations: true
           emulator-boot-timeout: 240
           script: |
@@ -144,7 +144,9 @@ jobs:
           test -s runtime.txt
           gh release create "preview-${{ matrix.scenario }}-$GITHUB_RUN_ID" *.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA ${{ matrix.scenario }} $GITHUB_RUN_ID" --notes "Isolated preview"
           if grep -q 'FATAL EXCEPTION' runtime.txt; then exit 1; fi
-          if [ "${{ matrix.scenario }}" = call ]; then
+          if [ "${{ matrix.scenario }}" = video ]; then
+            grep -q "PASS video" runtime.txt
+          elif [ "${{ matrix.scenario }}" = call ]; then
             grep -q "PASS connected" runtime.txt
             grep -q "interactive false" runtime.txt
           else

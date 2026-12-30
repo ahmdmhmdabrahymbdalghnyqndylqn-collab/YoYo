@@ -14,7 +14,7 @@ final class Duration {
     static boolean restarted;
     static void begin(Activity a){
         Prefs.put(a,"refresh","simulation");Prefs.put(a,"id","self");Gate.open=true;
-        a.startActivity(new Intent(a,CallActivity.class).putExtra("mode","outgoing").putExtra("name","اختبار محلي").putExtra("phone","peer"));
+        a.startActivity(new Intent(a,CallActivity.class).putExtra("mode","outgoing").putExtra("name","اختبار محلي").putExtra("phone","peer").putExtra("video",a.getIntent().getBooleanExtra("video",false)));
     }
     static void incoming(JSONObject data,String type){
         host.h.post(()->{
@@ -58,6 +58,10 @@ final class Duration {
                     public void onAddTrack(RtpReceiver r,MediaStream[] s){}
                 });
                 other.addTrack(a.factory.createAudioTrack("test_audio",a.src),Collections.singletonList("reply-audio"));
+                if(a.video!=null){
+                    other.addTrack(a.video.local,Collections.singletonList("test-video"));
+                    a.h.postDelayed(()->{if(a.connected&&a.video.other!=null){a.video.swap();if(!a.video.large)throw new AssertionError();a.video.swap();if(!a.video.large)Log.i("Duration","PASS video switch");}},10000);
+                }
                 a.h.postDelayed(()->{
                     if(a.connected&&!a.ended){a.lastRestart=0;a.restartPath();}
                 },45000);

@@ -52,7 +52,7 @@ final class UpdateManager {
  private static void offerInstall(Activity a,int version,String name,File out){
   if(a.isFinishing()||a.isDestroyed()||!out.exists())return;
   String shown=name==null||name.isEmpty()?"الجديد":name;
-  new AlertDialog.Builder(a)
+  SecureDialog.builder(a)
     .setTitle("تحديث YOYO جاهز")
     .setMessage("تم تنزيل تحديث "+shown+" بالكامل. ثبّته الآن أو كمل استخدام التطبيق وثبّته لاحقًا.")
     .setPositiveButton("تثبيت الآن",(d,w)->installNow(a,out))

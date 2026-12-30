@@ -43,12 +43,12 @@ final class Bloom extends View {
   for(int i=0;i<3;i++){
    float u=(float)min(1,max(0,(t-1.52-i*.33)/.65));
    if(u==0)continue;
-   float x=new float[]{-227,-124,103}[i];
+   float x=new float[]{-231,-121,111}[i];
    float y=390-(1-ease(u))*Math.max(1110,getHeight()/scale)+20*(float)(sin(5*PI*u)*u*u);
    c.save();c.translate(x+46*(1-u)*(float)sin(i*2+u*6),y);
    c.rotate(15*(1-u)*(float)cos(u*5+i));
    p.setTypeface(Typeface.create(i==2?"sans-serif-medium":"serif",i==2?Typeface.BOLD:Typeface.ITALIC));
-   p.setTextSize(i==2?70:82);p.setColor(i==2?0xff733677:0xff53224f);
+   p.setTextSize(i==2?69:74);p.setColor(i==2?0xff733677:0xff53224f);
    p.setShadowLayer(10,0,1,0xffffffff);
    c.drawText(words[i],0,0,p);p.clearShadowLayer();c.restore();
   }

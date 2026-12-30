@@ -34,7 +34,7 @@ public class RealtimeService extends Service{
     public void run(){
       if(stopping||!Prefs.hasProfile(RealtimeService.this))return;
       Api.job(()->{
-          Context c=RealtimeService.this;Api.job(()->ThreadKit.retry(c),e->{});
+          Context c=RealtimeService.this;Api.outgoing(()->ThreadKit.retry(c),e->{});
           try{Api.syncSignals(c);}catch(Exception ex){Api.report(c,"signals",ex,"");}
           try{Api.syncPendingIncoming(c,true);}catch(Exception ex){Api.report(c,"inbox",ex,"");}
           if(++cycles%2==1){

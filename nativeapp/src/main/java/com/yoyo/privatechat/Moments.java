@@ -28,12 +28,12 @@ final class Moments {
         card.setOnClickListener(v->compose(a));a.body.addView(card);
     }
     static void compose(MainActivity a){
-        new AlertDialog.Builder(a).setTitle("ستوري جديدة").setItems(new String[]{"صورة من المعرض","كتابة نص","أغنية من الهاتف · حتى ١٥ ثانية"},(d,n)->{
+        SecureDialog.builder(a).setTitle("ستوري جديدة").setItems(new String[]{"صورة من المعرض","كتابة نص","أغنية من الهاتف · حتى ١٥ ثانية"},(d,n)->{
             if(n!=1){a.chooseFile(n==0?"story":"music");return;}
             EditText input=Ui.input(a,"شو حاب تشارك؟",false);input.setSingleLine(false);input.setMinLines(4);
             input.setGravity(Gravity.CENTER);input.setTextSize(21);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
             LinearLayout pad=col(a);Ui.pad(pad,16,16,16,16);pad.setBackgroundResource(R.drawable.garden);pad.addView(input);
-            AlertDialog editor=new AlertDialog.Builder(a).setTitle("لحظة جديدة").setView(pad).setPositiveButton("نشر",null).setNegativeButton("إلغاء",null).show();
+            AlertDialog editor=SecureDialog.builder(a).setTitle("لحظة جديدة").setView(pad).setPositiveButton("نشر",null).setNegativeButton("إلغاء",null).show();
             editor.getButton(-1).setOnClickListener(v->{
                 String value=input.getText().toString().trim();
                 if(value.isEmpty()){input.setError("اكتب نصًا أولًا");return;}
@@ -63,7 +63,7 @@ final class Moments {
         }
         space(box,10);
         EditText caption=input(a,"اكتب تعليقًا…",false);box.addView(caption);
-        AlertDialog d=new AlertDialog.Builder(a).setTitle("معاينة الستوري").setView(box).setPositiveButton("نشر",null).setNegativeButton("إلغاء",null).show();
+        AlertDialog d=SecureDialog.builder(a).setTitle("معاينة الستوري").setView(box).setPositiveButton("نشر",null).setNegativeButton("إلغاء",null).show();
         d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         d.setOnDismissListener(x->{if(preview[0]!=null)preview[0].release();});
         d.getButton(-1).setOnClickListener(v->{
@@ -139,7 +139,7 @@ final class Moments {
             if(!own||deleting)return;
             boolean wasPaused=paused;
             paused=true;
-            AlertDialog confirm=new AlertDialog.Builder(host)
+            AlertDialog confirm=SecureDialog.builder(host)
                 .setTitle("حذف الستوري؟")
                 .setMessage("رح تنحذف من لحظاتنا عندكم الاثنين بعد المزامنة.")
                 .setNegativeButton("إلغاء",null)

@@ -76,7 +76,7 @@ final class VideoSession {
         if(closed||share!=null||host.screen==null||RealtimeService.live==null)return;
         try{
             RealtimeService.live.projection(true);
-            if(!paused)toggle();
+            if(large)swap();if(!paused)toggle();
             if(closed)return;
             shareHelper=SurfaceTextureHelper.create("Display",egl.getEglBaseContext());
             share=new ScreenCapturerAndroid(data,new android.media.projection.MediaProjection.Callback(){
@@ -149,13 +149,16 @@ final class VideoSession {
             target.setOnTouchListener((v,e)->detector.onTouchEvent(e));
         }
         ((ViewGroup)stage.getParent()).removeView(stage);
+        ((ViewGroup)host.timer.getParent()).removeView(host.timer);
+        Ui.round(host.timer,0x80000000,15);host.timer.setTextColor(android.graphics.Color.WHITE);Ui.pad(host.timer,12,5,12,5);
+        stage.addView(host.timer,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         host.content=stage;Ui.page(host.screen,stage);
     }
     void close(){
         if(closed)return;
         closed=true;if(share!=null)stopShare();
-        if(other!=null)other.removeSink(remote);
-        if(local!=null)local.removeSink(preview);
+        if(other!=null)other.removeSink(large?preview:remote);
+        if(local!=null)local.removeSink(large?remote:preview);
         if(camera!=null){try{camera.stopCapture();}catch(Exception ignored){}camera.dispose();}
         if(local!=null)local.dispose();
         if(source!=null)source.dispose();

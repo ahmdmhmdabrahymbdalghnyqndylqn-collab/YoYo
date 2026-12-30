@@ -80,7 +80,7 @@ final class CallSound {
                 options.add(d);names.add(label(d.getType())+" · "+d.getProductName());
             }
         }else names.add("سماعة بلوتوث");
-        new android.app.AlertDialog.Builder(host.screen).setTitle("مخرج الصوت").setItems(names.toArray(new String[0]),(dialog,i)->{
+        SecureDialog.builder(host.screen).setTitle("مخرج الصوت").setItems(names.toArray(new String[0]),(dialog,i)->{
             if(i<2)select(i==0?TYPE_BUILTIN_EARPIECE:TYPE_BUILTIN_SPEAKER,-1);
             else if(Build.VERSION.SDK_INT>=31){AudioDeviceInfo d=options.get(i-2);select(d.getType(),d.getId());}
             else select(TYPE_BLUETOOTH_SCO,-1);
