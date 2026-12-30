@@ -84,7 +84,7 @@ jobs:
           script: |
             adb shell input keyevent 82
             adb shell settings put system font_scale 1.0
-            adb install nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
+            adb install -g nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
             adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
             sleep 6
             adb exec-out screencap -p > welcome.png

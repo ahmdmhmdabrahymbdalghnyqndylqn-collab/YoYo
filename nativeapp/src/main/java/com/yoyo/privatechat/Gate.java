@@ -30,7 +30,8 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
         if(!Prefs.sp(c).edit().putString("proof",proof(pin)).remove("attempts").remove("until").commit())
             throw new Exception();
     }
-    static void show(Activity a,boolean change){
+    static void show(Activity a,boolean change){show(a,change,null);}
+    static void show(Activity a,boolean change,Runnable after){
         Dialog d=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar_Fullscreen);
         d.setCancelable(false);d.getWindow().getDecorView().setTag(change);
         d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -45,13 +46,13 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
         TextView note=Ui.text(a,"",15,Ui.C_ACCENT);note.setGravity(Gravity.CENTER);p.addView(note);
         StringBuilder digits=new StringBuilder();
         String[] first={null};int[] step={0};
-        for(String row:new String[]{"123","456"," 0⌫"}){
+        for(String row:new String[]{"123","456","789"," 0⌫"}){
             LinearLayout r=Ui.row(a);r.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);r.setGravity(Gravity.CENTER);
             p.addView(r);
             for(char k:row.toCharArray()){
                 TextView b=Ui.bold(a,String.valueOf(k),23,Ui.C_TEXT);b.setGravity(Gravity.CENTER);
                 Ui.round(b,Ui.C_SOFT,32);if(k==' ')b.setVisibility(View.INVISIBLE);
-                int z=Ui.dp(a,58),gap=Ui.dp(a,7);
+                int z=Ui.dp(a,a.getResources().getConfiguration().screenHeightDp<650?49:60),gap=Ui.dp(a,6);
                 LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(z,z);params.setMargins(gap,gap,gap,gap);r.addView(b,params);
                 b.setOnClickListener(v->{
                     SharedPreferences prefs=Prefs.sp(a);
@@ -69,7 +70,7 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
                                     note.setText("رمز غير صحيح");
                                 }else{
                                     prefs.edit().remove("attempts").remove("until").apply();open=true;
-                                    if(!change){d.dismiss();return;}
+                                    if(!change){d.dismiss();if(after!=null)after.run();return;}
                                     note.setText("");title.setText("رمز جديد");step[0]=1;
                                 }
                             }else if(step[0]==1){first[0]=entered;step[0]=2;title.setText("تأكيد الرمز");}
@@ -81,8 +82,8 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
                 });
             }
         }
-        TextView exit=Ui.text(a,change?"إلغاء":"إغلاق",17,Ui.C_ACCENT);Ui.pad(exit,20,15,20,15);exit.setGravity(Gravity.CENTER);p.addView(exit);
-        exit.setOnClickListener(v->{if(change)d.dismiss();else a.finishAffinity();});
+        TextView exit=Ui.text(a,change||after!=null?"إلغاء":"إغلاق",17,Ui.C_ACCENT);Ui.pad(exit,20,15,20,15);exit.setGravity(Gravity.CENTER);p.addView(exit);
+        exit.setOnClickListener(v->{if(change||after!=null)d.dismiss();else a.finishAffinity();});
         ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);scroll.addView(p);d.setContentView(scroll);d.show();
         a.getWindow().getDecorView().setTag(R.id.gate,d);
         d.setOnDismissListener(x->a.getWindow().getDecorView().setTag(R.id.gate,null));

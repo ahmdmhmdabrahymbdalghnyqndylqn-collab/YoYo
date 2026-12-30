@@ -1,0 +1,33 @@
+package com.yoyo.privatechat;
+
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+
+final class Crystal extends Drawable {
+    final Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG),rim=new Paint(Paint.ANTI_ALIAS_FLAG);
+    final RectF frame=new RectF();
+    final float radius,width;
+    final boolean deep;
+    Crystal(float r,float stroke,boolean dark){
+        radius=r;width=stroke;deep=dark;
+        rim.setStyle(Paint.Style.STROKE);rim.setStrokeWidth(width);
+    }
+    @Override protected void onBoundsChange(Rect rect){
+        frame.set(rect);frame.inset(width*.5f,width*.5f);
+        if(rect.isEmpty())return;
+        fill.setShader(new LinearGradient(0,0,rect.width()*.32f,rect.height(),
+           deep?new int[]{0xffc5748b,0xff9a3e60,0xff6c1c3b,0xff53122c,0xffa24561}
+               :new int[]{0xe6ffffff,0x84fff6f9,0x59fff8fa,0x75ffe8f1,0xaffffafa},
+           new float[]{0,.12f,.48f,.91f,1},Shader.TileMode.CLAMP));
+        rim.setShader(new LinearGradient(0,0,rect.width(),rect.height(),
+          new int[]{0xffffffff,0x55ffffff,0xffffffff,0x6effb7c4,0xfaffffff,0x77fff5ef,0xffffffff},
+          new float[]{0,.19f,.3f,.56f,.79f,.92f,1},Shader.TileMode.CLAMP));
+    }
+    @Override public void draw(Canvas canvas){
+        canvas.drawRoundRect(frame,radius,radius,fill);canvas.drawRoundRect(frame,radius,radius,rim);
+    }
+    @Override public void getOutline(Outline outline){outline.setRoundRect(getBounds(),radius);outline.setAlpha(.6f);}
+    @Override public void setAlpha(int value){fill.setAlpha(value);rim.setAlpha(value);invalidateSelf();}
+    @Override public void setColorFilter(ColorFilter filter){fill.setColorFilter(filter);invalidateSelf();}
+    @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+}

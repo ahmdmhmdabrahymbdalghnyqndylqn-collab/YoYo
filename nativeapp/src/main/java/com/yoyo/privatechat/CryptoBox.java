@@ -5,6 +5,12 @@ public final class CryptoBox{
  static String b64(byte[] b){return Base64.encodeToString(b,Base64.NO_WRAP);}static byte[] bytes(String s){return Base64.decode(s,Base64.DEFAULT);}
  static KeyStore store()throws Exception{KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);return k;}
  public static String publicKey()throws Exception{KeyStore k=store();if(!k.containsAlias(ALIAS)){KeyPairGenerator g=KeyPairGenerator.getInstance("RSA","AndroidKeyStore");g.initialize(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_DECRYPT|KeyProperties.PURPOSE_SIGN).setKeySize(2048).setDigests(KeyProperties.DIGEST_SHA256,KeyProperties.DIGEST_SHA512).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_OAEP).setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1).build());g.generateKeyPair();}return b64(store().getCertificate(ALIAS).getPublicKey().getEncoded());}
+ static String deviceProof(String id,long time,String nonce)throws Exception{
+    Signature signer=Signature.getInstance("SHA256withRSA");
+    signer.initSign((PrivateKey)store().getKey(ALIAS,null));
+    signer.update(("rose-device-login-v1:"+id+":"+time+":"+nonce).getBytes("UTF-8"));
+    return b64(signer.sign());
+ }
  static PublicKey pub(String s)throws Exception{return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(bytes(s)));}
  static Cipher rsa(int mode,Key k)throws Exception{Cipher c=Cipher.getInstance("RSA/ECB/OAEPPadding");c.init(mode,k,new OAEPParameterSpec("SHA-256","MGF1",MGF1ParameterSpec.SHA1,PSource.PSpecified.DEFAULT));return c;}
  static byte[] wrap256(byte[] raw,PublicKey k)throws Exception{Cipher c=Cipher.getInstance("RSA/ECB/OAEPPadding");c.init(Cipher.ENCRYPT_MODE,k,new OAEPParameterSpec("SHA-256","MGF1",MGF1ParameterSpec.SHA256,PSource.PSpecified.DEFAULT));return c.doFinal(raw);}

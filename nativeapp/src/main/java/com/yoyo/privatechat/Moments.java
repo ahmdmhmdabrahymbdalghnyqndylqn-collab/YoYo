@@ -1,0 +1,142 @@
+package com.yoyo.privatechat;
+
+import android.app.*;
+import android.graphics.*;
+import android.view.*;
+import android.widget.*;
+import android.os.*;
+import org.json.*;
+import java.util.*;
+import static com.yoyo.privatechat.Ui.*;
+
+final class Moments {
+    static void strip(MainActivity a){
+        LinearLayout bar=row(a);
+        bar.addView(bold(a,"لحظاتنا",21,C_TEXT),new LinearLayout.LayoutParams(0,-2,1));
+        TextView all=bold(a,"كل الستوري  ‹",14,C_ACCENT);pad(all,8,12,8,12);
+        bar.addView(all);bar.setOnClickListener(v->{a.tab=1;a.render();});a.body.addView(bar);space(a.body,8);
+        tile(a);
+    }
+    static void tile(MainActivity a){
+        LinearLayout card=row(a);Rose.glass(card,false,28);pad(card,14,15,14,15);
+        card.addView(Rose.portrait(a,Prefs.avatar(a),62));
+        LinearLayout desc=col(a);pad(desc,10,0,10,0);
+        desc.addView(bold(a,"إضافة ستوري",18,C_TEXT));
+        desc.addView(text(a,"صورة أو نص لمدة ٢٤ ساعة",13,C_MUTED));
+        card.addView(desc,new LinearLayout.LayoutParams(0,-2,1));
+        Icon add=icon(a,"plus",Color.WHITE,46,null);Rose.glass(add,true,24);card.addView(add);
+        card.setOnClickListener(v->compose(a));a.body.addView(card);
+    }
+    static void compose(MainActivity a){
+        new AlertDialog.Builder(a).setTitle("ستوري جديدة").setItems(new String[]{"صورة من المعرض","كتابة نص"},(d,n)->{
+            if(n==0){a.pick="story";a.picker.launch(new String[]{"image/*"});return;}
+            EditText input=Ui.input(a,"شو حاب تشارك؟",false);input.setSingleLine(false);input.setMinLines(4);
+            input.setGravity(Gravity.CENTER);input.setTextSize(21);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+            LinearLayout pad=col(a);Ui.pad(pad,16,16,16,16);pad.setBackgroundResource(R.drawable.garden);pad.addView(input);
+            AlertDialog editor=new AlertDialog.Builder(a).setTitle("لحظة جديدة").setView(pad).setPositiveButton("نشر",null).setNegativeButton("إلغاء",null).show();
+            editor.getButton(-1).setOnClickListener(v->{
+                String value=input.getText().toString().trim();
+                if(value.isEmpty()){input.setError("اكتب نصًا أولًا");return;}
+                v.setEnabled(false);
+                Api.job(()->a.publishStory(value,""),error->{
+                    if(a.isDestroyed())return;
+                    v.setEnabled(true);if(error!=null){toast(a,error);return;}
+                    editor.dismiss();a.renderContent();
+                });
+            });
+        }).show();
+    }
+    static void list(MainActivity a){
+        tile(a);space(a.body,22);
+        List<JSONObject> items=EventStore.get(a).list(a,null,"story");
+        LinkedHashMap<String,List<JSONObject>> groups=new LinkedHashMap<>();
+        for(JSONObject s:items){
+            String id=s.optString("from");
+            if(!groups.containsKey(id))groups.put(id,new ArrayList<>());
+            groups.get(id).add(s);
+        }
+        if(groups.isEmpty()){a.empty("story","ما في ستوري حاليًا","اللحظات اللي بتنشرها بتظهر هون إلكم إنتوا الاثنين.");return;}
+        for(String id:groups.keySet()){
+            boolean mine=id.equals(Prefs.phone(a));
+            JSONObject peer=EventStore.contact(a,id);
+            List<JSONObject> group=groups.get(id);JSONObject last=group.get(group.size()-1);
+            String name=mine?"الستوري تبعتي":peer.optString("name","يويو");
+            LinearLayout card=col(a);Rose.glass(card,false,30);pad(card,12,12,12,12);
+            LinearLayout top=row(a);top.addView(Rose.portrait(a,mine?Prefs.avatar(a):peer.optString("avatar"),56));
+            LinearLayout info=col(a);pad(info,9,0,9,0);
+            info.addView(bold(a,name,17,C_TEXT));
+            String when=android.text.format.DateUtils.getRelativeTimeSpanString(last.optLong("ts"),System.currentTimeMillis(),60000).toString();
+            info.addView(text(a,when,13,C_MUTED));top.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            top.addView(icon(a,"play",C_ACCENT,34,null));card.addView(top);space(card,9);
+            FrameLayout thumb=new FrameLayout(a);Rose.glass(thumb,true,24);thumb.setClipToOutline(true);
+            if(mine)content(a,thumb,last,20);else{
+                TextView view=bold(a,"اضغط للمشاهدة",18,Color.WHITE);view.setGravity(Gravity.CENTER);thumb.addView(view);
+            }
+            card.addView(thumb,new LinearLayout.LayoutParams(-1,dp(a,136)));
+            TextView detail=text(a,group.size()+"  •  "+(mine?(last.optString("status").equals("read")?"تمت المشاهدة":"لم تُشاهد بعد"):"عرض الستوري"),13,C_MUTED);
+            pad(detail,8,10,8,2);card.addView(detail);
+            card.setOnClickListener(v->new Viewer(a,group,name,mine).open());a.body.addView(card);space(a.body,16);
+        }
+    }
+    static void content(MainActivity a,FrameLayout stage,JSONObject s,int size){
+        if(!s.optString("data").isEmpty()){
+            ImageView im=new ImageView(a);Avatar.into(im,s.optString("data"));im.setScaleType(size>20?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);stage.addView(im);
+        }else{
+            TextView words=bold(a,s.optString("text"),size,Color.WHITE);words.setGravity(Gravity.CENTER);
+            pad(words,20,14,20,14);
+            if(size<=20){words.setMaxLines(3);words.setEllipsize(android.text.TextUtils.TruncateAt.END);stage.addView(words);}
+            else {ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);scroll.addView(words);stage.addView(scroll);}
+        }
+    }
+    static final class Viewer {
+        final MainActivity host;final List<JSONObject> items;final String title;final boolean own;
+        final Handler handler=new Handler(Looper.getMainLooper());final Dialog dialog;
+        int index;boolean paused;long elapsed,last;
+        Viewer(MainActivity a,List<JSONObject> data,String name,boolean mine){
+            host=a;items=data;title=name;own=mine;
+            dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+        void open(){
+            dialog.setOnDismissListener(d->{handler.removeCallbacksAndMessages(null);if(!host.isDestroyed())host.renderContent();});
+            show();if(index<items.size())dialog.show();
+        }
+        void show(){
+            handler.removeCallbacksAndMessages(null);
+            while(index<items.size()&&items.get(index).optLong("expires")<=System.currentTimeMillis())index++;
+            if(index>=items.size()){dialog.dismiss();return;}
+            JSONObject item=items.get(index);
+            LinearLayout root=col(host);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);pad(root,16,36,16,30);
+            root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xffae5771,0xff671d3e,0xff300f22}));
+            LinearLayout bars=row(host);root.addView(bars);space(root,14);
+            ProgressBar current=null;
+            for(int j=0;j<items.size();j++){
+                ProgressBar b=new ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);b.setMax(1000);b.setProgress(j<index?1000:0);
+                b.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(host,6),1);params.setMargins(3,0,3,0);bars.addView(b,params);
+                if(j==index)current=b;
+            }
+            LinearLayout header=row(host);header.addView(bold(host,title,19,Color.WHITE),new LinearLayout.LayoutParams(0,-2,1));
+            header.addView(icon(host,"back",Color.WHITE,48,dialog::dismiss));root.addView(header);
+            FrameLayout stage=new FrameLayout(host);content(host,stage,item,25);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout actions=row(host);root.addView(actions);
+            for(int i=0;i<3;i++){
+                int k=i;TextView b=bold(host,new String[]{"السابق","إيقاف مؤقت","التالي"}[i],15,Color.WHITE);
+                b.setGravity(Gravity.CENTER);actions.addView(b,new LinearLayout.LayoutParams(0,dp(host,52),1));
+                b.setOnClickListener(v->{if(k==1){paused=!paused;b.setText(paused?"متابعة":"إيقاف مؤقت");}else{index=Math.max(0,index+(k==0?-1:1));show();}});
+            }
+            dialog.setContentView(root);
+            if(!own&&!item.optString("status").equals("read"))Api.job(()->Api.request(host,"/rest/v1/yoyo_native_events?id=eq."+item.getString("id"),"PATCH",new JSONObject().put("seen",true).put("delivered",true),true),e->{});
+            final ProgressBar bar=current;long duration=Math.max(7000,item.optString("text").length()*100L);
+            last=SystemClock.uptimeMillis();elapsed=0;paused=false;
+            handler.post(new Runnable(){public void run(){
+                if(!dialog.isShowing())return;
+                long now=SystemClock.uptimeMillis();
+                if(!paused&&dialog.getWindow().getDecorView().hasWindowFocus())elapsed+=now-last;
+                last=now;
+                if(elapsed>=duration||item.optLong("expires")<=System.currentTimeMillis()){index++;show();return;}
+                bar.setProgress((int)(elapsed*1000/duration));handler.postDelayed(this,50);
+            }});
+        }
+    }
+}

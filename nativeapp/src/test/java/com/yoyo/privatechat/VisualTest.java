@@ -22,6 +22,16 @@ public class VisualTest {
         }
         b.recycle();
     }
+    private void collect(View v,java.util.Set<String> digits){
+        if(v instanceof android.widget.TextView){
+            String value=((android.widget.TextView)v).getText().toString();
+            if(value.matches("[0-9]"))digits.add(value);
+        }
+        if(v instanceof android.view.ViewGroup){
+            android.view.ViewGroup group=(android.view.ViewGroup)v;
+            for(int i=0;i<group.getChildCount();i++)collect(group.getChildAt(i),digits);
+        }
+    }
     @Test public void screens()throws Exception{
         MainActivity a=Robolectric.buildActivity(MainActivity.class).create().get();
         capture(a.findViewById(android.R.id.content),"entry");
@@ -31,12 +41,17 @@ public class VisualTest {
         for(int i=0;i<4;i++)EventStore.get(a).save(a,new JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("media",i==2?"voice":"").put("duration",7).put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
         EventStore.get(a).save(a,new JSONObject().put("type","story").put("id","first").put("from","self").put("to","peer").put("status","read").put("text","أوّل وردة من جنينتنا").put("expires",System.currentTimeMillis()+86400000L));
         for(int i=0;i<4;i++){a.tab=i;a.render();capture(a.root,"page"+i);}
+        Prefs.put(a,"proof","fixture");
+        a.welcome();capture(a.findViewById(android.R.id.content),"return");
         Prefs.put(a,"refresh","fixture");
         ChatActivity c=Robolectric.buildActivity(ChatActivity.class,new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور")).create().get();
         Assert.assertNotNull(c.messages);
         capture(c.findViewById(android.R.id.content),"chat");
         Assert.assertTrue(c.scroll.getHeight()>700);
         Gate.show(a,false);
+        java.util.Set<String> digits=new java.util.HashSet<>();
+        collect(((android.app.Dialog)a.getWindow().getDecorView().getTag(R.id.gate)).findViewById(android.R.id.content),digits);
+        Assert.assertEquals(10,digits.size());
         capture(((android.app.Dialog)a.getWindow().getDecorView().getTag(R.id.gate)).findViewById(android.R.id.content),"pin");
     }
 }
