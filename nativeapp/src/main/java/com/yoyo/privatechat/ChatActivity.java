@@ -47,8 +47,8 @@ public class ChatActivity extends AppCompatActivity{
  LinearLayout.LayoutParams dateParams=new LinearLayout.LayoutParams(-2,-2);dateParams.gravity=Gravity.CENTER_HORIZONTAL;
  dateParams.setMargins(0,Ui.dp(this,12),0,Ui.dp(this,12));messages.addView(divider,dateParams);lastDay=day;
  }
- boolean mine=Prefs.phone(this).equals(m.optString("from"));LinearLayout outer=Ui.col(this);outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);Ui.pad(outer,0,4,0,4);LinearLayout bubble=Ui.col(this);bubble.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);Ui.round(bubble,mine?Ui.C_ACCENT:Color.WHITE,24);Ui.pad(bubble,16,9,16,8);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.gravity=mine?Gravity.RIGHT:Gravity.LEFT;outer.addView(bubble,bp);int col=mine?Color.WHITE:Ui.C_TEXT;if(!m.optString("reply").isEmpty()){TextView q=Ui.text(this,"↳ "+m.optString("reply"),12,mine?0xffffdce6:Ui.C_MUTED);q.setMaxWidth(Ui.dp(this,245));q.setMaxLines(2);bubble.addView(q);Ui.space(bubble,6);}if(m.optString("media").equals("image")){ImageView im=new ImageView(this);Avatar.into(im,m.optString("data"));Ui.round(im,Ui.C_SOFT,12);im.setClipToOutline(true);bubble.addView(im,new LinearLayout.LayoutParams(Ui.dp(this,220),Ui.dp(this,220)));im.setOnClickListener(v->{ImageView large=new ImageView(this);Avatar.into(large,m.optString("data"));large.setAdjustViewBounds(true);new android.app.AlertDialog.Builder(this).setView(large).setPositiveButton("إغلاق",null).show();});}else if(m.optString("media").equals("voice")){LinearLayout r=Ui.row(this);r.addView(Ui.icon(this,"play",col,40,()->play(m)));r.addView(new VoiceBars(this,col),new LinearLayout.LayoutParams(Ui.dp(this,123),Ui.dp(this,36)));r.addView(speedButton(col));bubble.addView(r);bubble.addView(Ui.text(this,m.optInt("duration")+" ثانية",12,col));}else{TextView t=Ui.text(this,m.optString("text"),17,col);t.setMaxWidth(Ui.dp(this,255));t.setTextIsSelectable(true);bubble.addView(t);}String state=m.optString("status"),status=m.optBoolean("unavailable")?"":mine?(state.equals("read")?" · ✓✓ شوهدت":state.equals("delivered")?" · ✓✓":" · ✓"):"";bubble.addView(Ui.text(this,new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(m.optLong("ts")))+status,10,mine?0xffffdce6:Ui.C_MUTED));bubble.setOnLongClickListener(v->{reply=m.optString("text","");if(reply.isEmpty())reply=m.optString("media").equals("voice")?"رسالة صوتية":"صورة";replyView.setText("رد على: "+reply+"  ×");replyView.setVisibility(View.VISIBLE);return true;});messages.addView(outer);if(!mine&&!m.optBoolean("unavailable")&&!m.optString("status").equals("read"))unread.add(m.optString("id"));}if(!scroll.canScrollVertically(1))scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));if(Gate.open&&!unread.isEmpty())Api.job(()->{for(String id:unread)Api.request(this,"/rest/v1/yoyo_native_events?id=eq."+id,"PATCH",new JSONObject().put("delivered",true).put("seen",true),true);},e->{});}
- void record(){if(recorder!=null){stopRecord(true);return;}if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=0){ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},8);return;}try{AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);am.setMode(AudioManager.MODE_NORMAL);if(Build.VERSION.SDK_INT>=31)am.clearCommunicationDevice();else am.setSpeakerphoneOn(false);voice=File.createTempFile("voice-",".m4a",getCacheDir());recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setAudioEncodingBitRate(24000);recorder.setAudioSamplingRate(24000);recorder.setOutputFile(voice.getAbsolutePath());recorder.prepare();recorder.start();recordAt=System.currentTimeMillis();recordInfo.setVisibility(View.VISIBLE);h.post(recordTick);mic.setAlpha(.4f);}catch(Exception e){stopRecord(false);Ui.toast(this,"تعذر تشغيل الميكروفون");}}
+ boolean mine=Prefs.phone(this).equals(m.optString("from"));LinearLayout outer=Ui.col(this);outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);Ui.pad(outer,0,4,0,4);LinearLayout bubble=Ui.col(this);bubble.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);Ui.round(bubble,mine?Ui.C_ACCENT:Color.WHITE,24);Ui.pad(bubble,16,9,16,8);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.gravity=mine?Gravity.RIGHT:Gravity.LEFT;outer.addView(bubble,bp);int col=mine?Color.WHITE:Ui.C_TEXT;if(!m.optString("reply").isEmpty()){TextView q=Ui.text(this,"↳ "+m.optString("reply"),12,mine?0xffffdce6:Ui.C_MUTED);q.setMaxWidth(Ui.dp(this,245));q.setMaxLines(2);bubble.addView(q);Ui.space(bubble,6);}if(m.optString("media").equals("image")){ImageView im=new ImageView(this);Avatar.into(im,m.optString("data"));Ui.round(im,Ui.C_SOFT,12);im.setClipToOutline(true);bubble.addView(im,new LinearLayout.LayoutParams(Ui.dp(this,220),Ui.dp(this,220)));im.setOnClickListener(v->{ImageView large=new ImageView(this);Avatar.into(large,m.optString("data"));large.setAdjustViewBounds(true);new android.app.AlertDialog.Builder(this).setView(large).setPositiveButton("إغلاق",null).show();});}else if(m.optString("media").equals("voice")){voiceBubble(bubble,m,mine,col);}else{TextView t=Ui.text(this,m.optString("text"),17,col);t.setMaxWidth(Ui.dp(this,255));t.setTextIsSelectable(true);bubble.addView(t);}String state=m.optString("status"),status=m.optBoolean("unavailable")?"":mine?(state.equals("read")?" · ✓✓ شوهدت":state.equals("delivered")?" · ✓✓":" · ✓"):"";bubble.addView(Ui.text(this,new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(m.optLong("ts")))+status,10,mine?0xffffdce6:Ui.C_MUTED));bubble.setOnLongClickListener(v->{reply=m.optString("text","");if(reply.isEmpty())reply=m.optString("media").equals("voice")?"رسالة صوتية":"صورة";replyView.setText("رد على: "+reply+"  ×");replyView.setVisibility(View.VISIBLE);return true;});messages.addView(outer);if(!mine&&!m.optBoolean("unavailable")&&!m.optString("status").equals("read"))unread.add(m.optString("id"));}if(!scroll.canScrollVertically(1))scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));if(Gate.open&&!unread.isEmpty())Api.job(()->{for(String id:unread)Api.request(this,"/rest/v1/yoyo_native_events?id=eq."+id,"PATCH",new JSONObject().put("delivered",true).put("seen",true),true);},e->{});}
+ void record(){if(player!=null){stopVoice();refresh();}if(recorder!=null){stopRecord(true);return;}if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=0){ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},8);return;}try{AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);am.setMode(AudioManager.MODE_NORMAL);if(Build.VERSION.SDK_INT>=31)am.clearCommunicationDevice();else am.setSpeakerphoneOn(false);voice=File.createTempFile("voice-",".m4a",getCacheDir());recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setAudioEncodingBitRate(24000);recorder.setAudioSamplingRate(24000);recorder.setOutputFile(voice.getAbsolutePath());recorder.prepare();recorder.start();recordAt=System.currentTimeMillis();recordInfo.setVisibility(View.VISIBLE);h.post(recordTick);mic.setAlpha(.4f);}catch(Exception e){stopRecord(false);Ui.toast(this,"تعذر تشغيل الميكروفون");}}
  final Runnable recordTick=new Runnable(){public void run(){if(recorder==null)return;long sec=(System.currentTimeMillis()-recordAt)/1000;recordInfo.setText("● تسجيل "+sec+" ثانية — اضغط الميكروفون للإرسال");if(sec>=45)stopRecord(true);else h.postDelayed(this,1000);}};
  void stopRecord(boolean send){h.removeCallbacks(recordTick);if(recorder==null)return;int seconds=(int)((System.currentTimeMillis()-recordAt)/1000);try{recorder.stop();}catch(Exception e){send=false;}recorder.release();recorder=null;mic.setAlpha(1f);recordInfo.setVisibility(View.GONE);File f=voice;if(send&&seconds>0)Api.job(()->{byte[] b;try(FileInputStream in=new FileInputStream(f);ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);b=out.toByteArray();}if(b.length>220000)throw new Exception("الفويس كبير؛ جرّب تسجيلًا أقصر");sendNow("","voice",android.util.Base64.encodeToString(b,2),seconds);f.delete();},e->{if(e!=null)Ui.toast(this,e);refresh();});else if(f!=null)f.delete();}
  float speed=1f;
@@ -63,7 +63,83 @@ public class ChatActivity extends AppCompatActivity{
     });
     return b;
  }
- void play(JSONObject m){try{if(player!=null){player.stop();player.release();player=null;}AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);am.setMode(AudioManager.MODE_NORMAL);if(Build.VERSION.SDK_INT>=31)am.clearCommunicationDevice();else am.setSpeakerphoneOn(true);if(Build.VERSION.SDK_INT>=26){AudioAttributes aa=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();am.requestAudioFocus(new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(aa).build());}else am.requestAudioFocus(null,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);File f=File.createTempFile("play-",".m4a",getCacheDir());try(FileOutputStream o=new FileOutputStream(f)){o.write(android.util.Base64.decode(m.getString("data"),0));}player=new MediaPlayer();if(Build.VERSION.SDK_INT>=21)player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());else player.setAudioStreamType(AudioManager.STREAM_MUSIC);player.setDataSource(f.getAbsolutePath());player.setOnCompletionListener(p->{p.release();player=null;f.delete();});player.setOnErrorListener((p,w,x)->{try{p.release();}catch(Exception ignored){}player=null;f.delete();Ui.toast(this,"تعذر تشغيل الفويس");return true;});player.prepare();player.start();if(speed!=1f)player.setPlaybackParams(player.getPlaybackParams().setSpeed(speed));}catch(Exception e){Ui.toast(this,"تعذر تشغيل الفويس");}}
+ String playing="";
+ boolean prepared;
+ AudioFocusRequest focus;
+ final AudioManager.OnAudioFocusChangeListener audioFocus=change->{
+    if(change<0&&player!=null&&prepared&&player.isPlaying()){player.pause();refresh();}
+ };
+ void voiceBubble(LinearLayout bubble,JSONObject message,boolean mine,int ink){
+    JSONObject peer=EventStore.contact(this,message.optString("from"));
+    String sender=mine?Prefs.name(this):peer.optString("name",name);
+    String avatar=mine?Prefs.avatar(this):peer.optString("avatar");
+    LinearLayout row=Ui.row(this);
+    FrameLayout photo=Rose.portrait(this,avatar,48);photo.setContentDescription(sender);
+    row.addView(photo);
+    boolean running=player!=null&&message.optString("id").equals(playing)&&(!prepared||player.isPlaying());
+    Ui.Icon toggle=Ui.icon(this,running?"pause":"play",ink,46,()->play(message));
+    toggle.setContentDescription((running?"إيقاف مؤقت":"تشغيل رسالة صوتية")+" · "+sender);
+    row.addView(toggle);
+    int width=Math.max(66,Math.min(124,getResources().getConfiguration().screenWidthDp-232));
+    VoiceBars bars=new VoiceBars(this,ink);bars.setOnClickListener(v->play(message));
+    row.addView(bars,new LinearLayout.LayoutParams(Ui.dp(this,width),Ui.dp(this,44)));
+    row.addView(speedButton(ink));bubble.addView(row);
+    TextView caption=Ui.text(this,sender+"   ·   "+message.optInt("duration")+" ث",12,ink);
+    caption.setMaxWidth(Ui.dp(this,220));caption.setMaxLines(1);caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    bubble.addView(caption);
+ }
+ void stopVoice(){
+    if(player!=null){player.release();player=null;}
+    playing="";prepared=false;
+    AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+    if(Build.VERSION.SDK_INT>=26){if(focus!=null)audio.abandonAudioFocusRequest(focus);focus=null;}
+    else audio.abandonAudioFocus(audioFocus);
+ }
+ void resumeVoice(){
+    try{
+       AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+       int result;
+       if(Build.VERSION.SDK_INT>=26){
+          if(focus==null)focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+             .setAudioAttributes(voiceAttributes()).setOnAudioFocusChangeListener(audioFocus).build();
+          result=audio.requestAudioFocus(focus);
+       }else result=audio.requestAudioFocus(audioFocus,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+       if(result!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)throw new IOException();
+       player.start();
+       if(speed!=1f)player.setPlaybackParams(player.getPlaybackParams().setSpeed(speed));
+    }catch(Exception e){stopVoice();Ui.toast(this,"تعذر تشغيل الصوت");}
+    refresh();
+ }
+ AudioAttributes voiceAttributes(){
+    return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+ }
+ void play(JSONObject m){
+    if(recorder!=null){Ui.toast(this,"أنهِ التسجيل أولاً");return;}
+    try{
+       if(player!=null&&playing.equals(m.getString("id"))){
+           if(!prepared){stopVoice();refresh();return;}
+           if(player.isPlaying()){player.pause();refresh();}else resumeVoice();
+           return;
+       }
+       stopVoice();
+       byte[] bytes=android.util.Base64.decode(m.getString("data"),0);
+       if(bytes.length==0)throw new IOException();
+       playing=m.getString("id");player=new MediaPlayer();player.setAudioAttributes(voiceAttributes());
+       player.setDataSource(new MediaDataSource(){
+          public int readAt(long pos,byte[] out,int offset,int count){
+              if(pos<0||pos>=bytes.length)return -1;
+              int size=Math.min(count,bytes.length-(int)pos);
+              System.arraycopy(bytes,(int)pos,out,offset,size);return size;
+          }
+          public long getSize(){return bytes.length;}
+          public void close(){}
+       });
+       player.setOnPreparedListener(p->{if(player==p){prepared=true;resumeVoice();}});
+       player.setOnCompletionListener(p->{if(player==p){stopVoice();refresh();}});
+       player.setOnErrorListener((p,w,x)->{if(player==p){stopVoice();refresh();Ui.toast(this,"تعذر تشغيل الصوت");}return true;});
+       player.prepareAsync();refresh();
+    }catch(Exception e){stopVoice();refresh();Ui.toast(this,"تعذر تشغيل الرسالة الصوتية");}
+ }
  final Runnable syncTick=new Runnable(){public void run(){if(isFinishing()||isDestroyed())return;Api.job(()->{Api.syncPendingIncoming(ChatActivity.this,true);Api.syncOwnStatuses(ChatActivity.this);},e->{if(e!=null)Api.job(()->Api.report(ChatActivity.this,"chat_poll",new Exception(e),""),x->{});refresh();if(!isFinishing()&&!isDestroyed())h.postDelayed(syncTick,3000);});}};
- public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(r==8&&g.length>0&&g[0]==0)record();}protected void onResume(){super.onResume();RealtimeService.openChat=phone;RealtimeService.start(this);ContextCompat.registerReceiver(this,receiver,new IntentFilter(RealtimeService.ACTION_EVENT),ContextCompat.RECEIVER_NOT_EXPORTED);h.removeCallbacks(syncTick);Api.job(()->{Api.syncPendingIncoming(this,true);Api.syncOwnStatuses(this);},e->{if(e!=null)Api.job(()->Api.report(this,"chat_resume",new Exception(e),""),x->{});refresh();h.postDelayed(syncTick,3000);});}protected void onPause(){if(player!=null){player.release();player=null;}RealtimeService.openChat="";h.removeCallbacks(syncTick);unregisterReceiver(receiver);stopRecord(false);super.onPause();}protected void onDestroy(){h.removeCallbacksAndMessages(null);if(player!=null)player.release();super.onDestroy();}
+ public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(r==8&&g.length>0&&g[0]==0)record();}protected void onResume(){super.onResume();RealtimeService.openChat=phone;RealtimeService.start(this);ContextCompat.registerReceiver(this,receiver,new IntentFilter(RealtimeService.ACTION_EVENT),ContextCompat.RECEIVER_NOT_EXPORTED);h.removeCallbacks(syncTick);Api.job(()->{Api.syncPendingIncoming(this,true);Api.syncOwnStatuses(this);},e->{if(e!=null)Api.job(()->Api.report(this,"chat_resume",new Exception(e),""),x->{});refresh();h.postDelayed(syncTick,3000);});}protected void onPause(){stopVoice();RealtimeService.openChat="";h.removeCallbacks(syncTick);unregisterReceiver(receiver);stopRecord(false);super.onPause();}protected void onDestroy(){h.removeCallbacksAndMessages(null);if(player!=null)player.release();super.onDestroy();}
 }

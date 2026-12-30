@@ -51,9 +51,27 @@ jobs:
           sed -i 's/d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);//' "$dir/Gate.java"
           sed -i 's/super.onCreate(b);UpdateManager.check(this);/super.onCreate(b);if(getIntent().getBooleanExtra("fixture",false)){Preview.open(this);finish();return;}/' "$dir/MainActivity.java"
           sed -i 's/super.onResume();RealtimeService.openChat/super.onResume();if(BuildConfig.DEBUG)return;RealtimeService.openChat/;s/unregisterReceiver(receiver);/if(!BuildConfig.DEBUG)unregisterReceiver(receiver);/' "$dir/ChatActivity.java"
+          sed -i 's/finish();return;}build();/finish();return;}build();Preview.verifyVoice(this);/' "$dir/ChatActivity.java"
           cat > "$dir/Preview.java" <<'JAVA'
           package com.yoyo.privatechat;
           class Preview {
+            static void verifyVoice(ChatActivity a){
+              try{
+                java.nio.ByteBuffer wave=java.nio.ByteBuffer.allocate(112044).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                wave.put("RIFF".getBytes()).putInt(112036).put("WAVEfmt ".getBytes()).putInt(16).putShort((short)1).putShort((short)1).putInt(8000).putInt(16000).putShort((short)2).putShort((short)16).put("data".getBytes()).putInt(112000);
+                for(int i=0;i<56000;i++)wave.putShort((short)(2000*Math.sin(i*Math.PI*440/4000)));
+                org.json.JSONObject voice=new org.json.JSONObject().put("id","id2").put("data",android.util.Base64.encodeToString(wave.array(),2));
+                a.play(voice);
+                a.h.postDelayed(()->{
+                  if(a.player==null||!a.player.isPlaying()||a.player.getCurrentPosition()<1)throw new AssertionError("audio start");
+                  a.play(voice);
+                  if(a.player.isPlaying())throw new AssertionError("pause");
+                  a.play(voice);
+                  if(!a.player.isPlaying())throw new AssertionError("resume");
+                  android.util.Log.i("RoseVoice","Playback, pause and resume passed");
+                },1800);
+              }catch(Exception ex){throw new RuntimeException(ex);}
+            }
             static void open(android.app.Activity a){
               try{
                 Prefs.put(a,"refresh","fixture");Prefs.put(a,"id","self");Gate.open=true;
@@ -93,7 +111,7 @@ jobs:
             adb exec-out screencap -p > welcome.png
             adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
             adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
-            sleep 3
+            sleep 5
             adb exec-out screencap -p > chat.png
             adb shell input keyevent 3
             sleep 2
@@ -101,7 +119,7 @@ jobs:
             sleep 7
             adb exec-out screencap -p > pin.png
             echo "Android test" > runtime.txt
-            adb logcat -d -s AndroidRuntime:E | tail -40 >> runtime.txt
+            adb logcat -d -s AndroidRuntime:E RoseVoice:I | tail -40 >> runtime.txt
       - name: Collect device screenshots
         if: always()
         env:
@@ -111,4 +129,5 @@ jobs:
           if ! test -s chat.png; then echo "::error::Failed before chat screenshot"; fi
           test -s welcome.png && test -s chat.png && test -s pin.png || exit 1
           gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
-          if grep -q 'FATAL EXCEPTION' runtime.txt; then exit 1; fi
+          grep -q 'Playback, pause and resume passed' runtime.txt
+          if grep -q 'FATAL EXCEPTION'  runtime.txt; then exit 1; fi

@@ -24,7 +24,7 @@ public final class Ui{
   case "send":x.moveTo(3,3);x.lineTo(22,12);x.lineTo(3,21);x.lineTo(7,12);x.close();canvas.drawPath(x,p);canvas.drawLine(7,12,17,12,p);break;
   case "speaker":x.moveTo(3,9);x.lineTo(8,9);x.lineTo(13,4);x.lineTo(13,20);x.lineTo(8,15);x.lineTo(3,15);x.close();canvas.drawPath(x,p);canvas.drawArc(9,5,22,19,-65,130,false,p);break;
   case "bluetooth":x.moveTo(7,6);x.lineTo(18,16);x.lineTo(12,22);x.lineTo(12,2);x.lineTo(18,8);x.lineTo(7,18);canvas.drawPath(x,p);break;
-  case "video":canvas.drawRoundRect(2,6,15,18,3,3,p);x.moveTo(15,10);x.lineTo(22,6);x.lineTo(22,18);x.lineTo(15,14);canvas.drawPath(x,p);break; case "play":x.moveTo(8,4);x.lineTo(20,12);x.lineTo(8,20);x.close();canvas.drawPath(x,p);break;
+  case "video":canvas.drawRoundRect(2,6,15,18,3,3,p);x.moveTo(15,10);x.lineTo(22,6);x.lineTo(22,18);x.lineTo(15,14);canvas.drawPath(x,p);break; case "pause":p.setStrokeWidth(3.5f);canvas.drawLine(8,5,8,19,p);canvas.drawLine(16,5,16,19,p);break; case "play":x.moveTo(8,4);x.lineTo(20,12);x.lineTo(8,20);x.close();canvas.drawPath(x,p);break;
   default:canvas.drawCircle(12,12,8,p);canvas.drawLine(12,7,12,12,p);canvas.drawLine(12,16,12,17,p);
   }canvas.restore();}
  }
