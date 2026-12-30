@@ -12,4 +12,15 @@ public final class EventStore extends SQLiteOpenHelper{
  public synchronized void updateStatus(Context c,String id,boolean delivered,boolean seen){try(Cursor q=getReadableDatabase().query("events",new String[]{"json"},"id=? and owner=?",new String[]{id,Prefs.phone(c)},null,null,null)){if(!q.moveToFirst())return;JSONObject o=new JSONObject(q.getString(0));o.put("status",seen?"read":delivered?"delivered":"sent");ContentValues v=new ContentValues();v.put("json",o.toString());getWritableDatabase().update("events",v,"id=? and owner=?",new String[]{id,Prefs.phone(c)});}catch(Exception ignored){}}
  public synchronized List<JSONObject> list(Context c,String peer,String kind){ArrayList<JSONObject> r=new ArrayList<>();String where="owner=? and kind=?";ArrayList<String> a=new ArrayList<>(Arrays.asList(Prefs.phone(c),kind));if(peer!=null){where+=" and peer=?";a.add(peer);}try(Cursor q=getReadableDatabase().query("events",new String[]{"json"},where,a.toArray(new String[0]),null,null,"ts asc")){while(q.moveToNext())try{JSONObject o=new JSONObject(q.getString(0));if(!kind.equals("story")||o.optLong("expires")>ServerTime.now())r.add(o);}catch(Exception e){}}return r;}
  public static JSONArray contacts(Context c){try{return new JSONArray(Prefs.get(c,"contacts"));}catch(Exception e){return new JSONArray();}}public static JSONObject contact(Context c,String id){JSONArray a=contacts(c);for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))return o;}return new JSONObject();}
+
+ synchronized List<String> storyIds(String owner){
+    List<String> ids=new ArrayList<>();
+    try(Cursor cursor=getReadableDatabase().rawQuery("select id from events where owner=? and kind='story' and ts>=?",new String[]{owner,String.valueOf(ServerTime.now()-86400000L)})){
+        while(cursor.moveToNext())ids.add(UUID.fromString(cursor.getString(0)).toString());
+    }
+    return ids;
+ }
+ synchronized void removeStory(String owner,String id){
+    getWritableDatabase().delete("events","owner=? and kind='story' and id=?",new String[]{owner,id});
+ }
 }

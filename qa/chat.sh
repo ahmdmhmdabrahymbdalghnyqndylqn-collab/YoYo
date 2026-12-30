@@ -18,4 +18,8 @@ sleep 2
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
 sleep 7
 adb exec-out screencap -p > pin.png
+adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez teststory true
+sleep 7
+adb exec-out screencap -p > peer-story.png
+sleep 6
 adb logcat -d -s AndroidRuntime:E RoseVoice:I > runtime.txt

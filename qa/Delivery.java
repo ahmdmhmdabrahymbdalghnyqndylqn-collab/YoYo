@@ -7,6 +7,38 @@ import java.time.*;
 import org.json.*;
 
 final class Delivery {
+    static void story(MainActivity a){
+        try{
+            Gate.open=true;
+            a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            EventStore db=EventStore.get(a);
+            JSONObject peer=db.list(a,null,"story").get(0);
+            try{StoryRemoval.delete(a,peer);throw new AssertionError("deleted peer story");}
+            catch(SecurityException expected){}
+            JSONObject mine=Api.base(a,"peer","story").put("text","أوّل وردة").put("expires",ServerTime.now()+600000);
+            db.save(a,mine);
+            Moments.Viewer own=new Moments.Viewer(a,java.util.Collections.singletonList(mine),"لحظاتي",true);
+            own.open();
+            a.getWindow().getDecorView().postDelayed(()->{
+                try{
+                    own.dialog.dismiss();
+                    StoryRemoval.delete(a,mine);
+                    if(db.exists(mine.getString("id"))||!db.exists(peer.getString("id")))throw new AssertionError("owner removal failed");
+                    peer.put("status","read");
+                    Moments.Viewer view=new Moments.Viewer(a,java.util.Collections.singletonList(peer),"نور",false);
+                    view.open();
+                    if((view.dialog.getWindow().getAttributes().flags&android.view.WindowManager.LayoutParams.FLAG_SECURE)!=0)throw new AssertionError("screenshot blocked");
+                    view.dialog.getWindow().getDecorView().postDelayed(()->{
+                        try{
+                            StoryRemoval.reconcile(a);
+                            if(db.exists(peer.optString("id"))||db.list(a,"peer","chat").isEmpty())throw new AssertionError("reconcile failed");
+                            Log.i("RoseVoice","Owner removal, peer denial, capture and reconciliation passed");
+                        }catch(Exception ex){throw new AssertionError(ex);}
+                    },6000);
+                }catch(Exception ex){throw new AssertionError(ex);}
+            },5000);
+        }catch(Exception e){throw new AssertionError(e);}
+    }
     static Activity app;static int acknowledgements;
     static String offline(String method,String path,Object body){
         if("PATCH".equals(method)&&path.contains("yoyo_native_events")&&((JSONObject)body).optBoolean("delivered"))acknowledgements++;

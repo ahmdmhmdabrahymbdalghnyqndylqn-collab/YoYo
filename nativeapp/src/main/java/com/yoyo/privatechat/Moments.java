@@ -131,7 +131,29 @@ final class Moments {
         Viewer(MainActivity a,List<JSONObject> data,String name,boolean mine){
             host=a;items=data;title=name;own=mine;
             dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            if(own)dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            else dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+        boolean deleting;
+        void confirmDelete(JSONObject item){
+            if(!own||deleting)return;
+            boolean wasPaused=paused;
+            paused=true;
+            AlertDialog confirm=new AlertDialog.Builder(host)
+                .setTitle("حذف الستوري؟")
+                .setMessage("رح تنحذف من لحظاتنا عندكم الاثنين بعد المزامنة.")
+                .setNegativeButton("إلغاء",null)
+                .setPositiveButton("حذف",(d,w)->{
+                    deleting=true;
+                    Api.job(()->StoryRemoval.delete(host,item),error->{
+                        deleting=false;
+                        if(host.isDestroyed()||host.isFinishing())return;
+                        if(error!=null){paused=wasPaused;toast(host,"ما انحذفت الستوري، تأكد من الاتصال وحاول مرة ثانية");return;}
+                        dialog.dismiss();toast(host,"انحذفت الستوري");
+                    });
+                }).create();
+            confirm.setOnDismissListener(d->{if(!deleting)paused=wasPaused;});
+            confirm.show();
         }
         void open(){
             dialog.setOnDismissListener(d->{stopSong();handler.removeCallbacksAndMessages(null);if(!host.isDestroyed())host.renderContent();});
@@ -154,6 +176,12 @@ final class Moments {
                 if(j==index)current=b;
             }
             LinearLayout header=row(host);header.addView(bold(host,title,19,Color.WHITE),new LinearLayout.LayoutParams(0,-2,1));
+            if(own){
+                TextView remove=bold(host,"حذف",16,Color.WHITE);
+                Rose.glass(remove,true,22);remove.setGravity(Gravity.CENTER);
+                remove.setOnClickListener(v->confirmDelete(item));
+                header.addView(remove,new LinearLayout.LayoutParams(dp(host,76),dp(host,46)));
+            }
             header.addView(icon(host,"back",Color.WHITE,48,dialog::dismiss));root.addView(header);
             FrameLayout stage=new FrameLayout(host);content(host,stage,item,25);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
             LinearLayout actions=row(host);root.addView(actions);
@@ -169,10 +197,15 @@ final class Moments {
             }
             final ProgressBar bar=current;long duration=song!=null?Math.max(1000,song.getDuration()):Math.max(7000,item.optString("text").length()*100L);
             last=SystemClock.uptimeMillis();elapsed=0;paused=false;
-            handler.post(new Runnable(){public void run(){
+            handler.post(new Runnable(){long nextCheck;public void run(){
                 if(!dialog.isShowing())return;
                 long now=SystemClock.uptimeMillis();
-                boolean play=!paused&&dialog.getWindow().getDecorView().hasWindowFocus()&&Gate.open;
+                if(!Gate.open){dialog.dismiss();return;}
+                if(now>=nextCheck){
+                    nextCheck=now+1000;
+                    if(!EventStore.get(host).exists(item.optString("id"))){dialog.dismiss();return;}
+                }
+                boolean play=!deleting&&!paused&&dialog.getWindow().getDecorView().hasWindowFocus()&&Gate.open;
                 if(song!=null){
                     if(!play&&song.isPlaying())song.pause();
                     else if(play&&!song.isPlaying()&&elapsed+150<duration)song.start();
