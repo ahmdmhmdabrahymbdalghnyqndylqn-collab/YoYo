@@ -22,14 +22,14 @@ final class Moments {
         card.addView(Rose.portrait(a,Prefs.avatar(a),62));
         LinearLayout desc=col(a);pad(desc,10,0,10,0);
         desc.addView(bold(a,"إضافة ستوري",18,C_TEXT));
-        desc.addView(text(a,"صورة أو نص لمدة ٢٤ ساعة",13,C_MUTED));
+        desc.addView(text(a,"صورة أو أغنية أو نص لمدة ٢٤ ساعة",13,C_MUTED));
         card.addView(desc,new LinearLayout.LayoutParams(0,-2,1));
         Icon add=icon(a,"plus",Color.WHITE,46,null);Rose.glass(add,true,24);card.addView(add);
         card.setOnClickListener(v->compose(a));a.body.addView(card);
     }
     static void compose(MainActivity a){
-        new AlertDialog.Builder(a).setTitle("ستوري جديدة").setItems(new String[]{"صورة من المعرض","كتابة نص"},(d,n)->{
-            if(n==0){a.pick="story";a.picker.launch(new String[]{"image/*"});return;}
+        new AlertDialog.Builder(a).setTitle("ستوري جديدة").setItems(new String[]{"صورة من المعرض","كتابة نص","أغنية من الهاتف · حتى ١٥ ثانية"},(d,n)->{
+            if(n!=1){a.chooseFile(n==0?"story":"music");return;}
             EditText input=Ui.input(a,"شو حاب تشارك؟",false);input.setSingleLine(false);input.setMinLines(4);
             input.setGravity(Gravity.CENTER);input.setTextSize(21);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
             LinearLayout pad=col(a);Ui.pad(pad,16,16,16,16);pad.setBackgroundResource(R.drawable.garden);pad.addView(input);
@@ -45,6 +45,35 @@ final class Moments {
                 });
             });
         }).show();
+    }
+    static void confirm(MainActivity a,String purpose,String data){
+        boolean music=purpose.equals("music");
+        LinearLayout box=col(a);pad(box,16,16,16,16);box.setBackgroundResource(R.drawable.garden);
+        android.media.MediaPlayer[] preview={null};
+        if(music){
+            TextView hear=Ui.button(a,"♫   استمع للمقطع",()->{
+                try{
+                    if(preview[0]==null)preview[0]=StoryAudio.prepare(a,data);
+                    if(preview[0].isPlaying())preview[0].pause();else preview[0].start();
+                }catch(Exception ex){toast(a,"تعذر تشغيل المقطع");}
+            });box.addView(hear);
+        }else{
+            ImageView im=new ImageView(a);Avatar.into(im,data);im.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            box.addView(im,new LinearLayout.LayoutParams(-1,dp(a,220)));
+        }
+        space(box,10);
+        EditText caption=input(a,"اكتب تعليقًا…",false);box.addView(caption);
+        AlertDialog d=new AlertDialog.Builder(a).setTitle("معاينة الستوري").setView(box).setPositiveButton("نشر",null).setNegativeButton("إلغاء",null).show();
+        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        d.setOnDismissListener(x->{if(preview[0]!=null)preview[0].release();});
+        d.getButton(-1).setOnClickListener(v->{
+            String note=caption.getText().toString().trim();v.setEnabled(false);
+            Api.job(()->a.publishStory(music?"♫  "+(note.isEmpty()?"أغنية اليوم":note):note,music?"":data,music?data:""),err->{
+                if(a.isDestroyed())return;
+                if(err!=null){v.setEnabled(true);toast(a,err);return;}
+                d.dismiss();a.tab=1;a.render();
+            });
+        });
     }
     static void list(MainActivity a){
         tile(a);space(a.body,22);
@@ -81,6 +110,11 @@ final class Moments {
     static void content(MainActivity a,FrameLayout stage,JSONObject s,int size){
         if(!s.optString("data").isEmpty()){
             ImageView im=new ImageView(a);Avatar.into(im,s.optString("data"));im.setScaleType(size>20?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);stage.addView(im);
+            if(size>20&&!s.optString("text").isEmpty()){
+                TextView cap=bold(a,s.optString("text"),17,Color.WHITE);cap.setGravity(Gravity.CENTER);
+                cap.setBackgroundColor(0x8a331221);pad(cap,12,10,12,10);
+                stage.addView(cap,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+            }
         }else{
             TextView words=bold(a,s.optString("text"),size,Color.WHITE);words.setGravity(Gravity.CENTER);
             pad(words,20,14,20,14);
@@ -91,6 +125,8 @@ final class Moments {
     static final class Viewer {
         final MainActivity host;final List<JSONObject> items;final String title;final boolean own;
         final Handler handler=new Handler(Looper.getMainLooper());final Dialog dialog;
+        android.media.MediaPlayer song;
+        void stopSong(){if(song!=null){song.release();song=null;}}
         int index;boolean paused;long elapsed,last;
         Viewer(MainActivity a,List<JSONObject> data,String name,boolean mine){
             host=a;items=data;title=name;own=mine;
@@ -98,10 +134,11 @@ final class Moments {
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
         void open(){
-            dialog.setOnDismissListener(d->{handler.removeCallbacksAndMessages(null);if(!host.isDestroyed())host.renderContent();});
+            dialog.setOnDismissListener(d->{stopSong();handler.removeCallbacksAndMessages(null);if(!host.isDestroyed())host.renderContent();});
             show();if(index<items.size())dialog.show();
         }
         void show(){
+            stopSong();
             handler.removeCallbacksAndMessages(null);
             while(index<items.size()&&items.get(index).optLong("expires")<=ServerTime.now())index++;
             if(index>=items.size()){dialog.dismiss();return;}
@@ -127,12 +164,20 @@ final class Moments {
             }
             dialog.setContentView(root);
             if(!own&&!item.optString("status").equals("read"))Api.job(()->Api.request(host,"/rest/v1/yoyo_native_events?id=eq."+item.getString("id"),"PATCH",new JSONObject().put("seen",true).put("delivered",true),true),e->{});
-            final ProgressBar bar=current;long duration=Math.max(7000,item.optString("text").length()*100L);
+            if(!item.optString("music").isEmpty()&&RealtimeService.activeCall.isEmpty()){
+                try{song=StoryAudio.prepare(host,item.getString("music"));song.start();}catch(Exception ex){toast(host,"تعذر تشغيل الأغنية");}
+            }
+            final ProgressBar bar=current;long duration=song!=null?Math.max(1000,song.getDuration()):Math.max(7000,item.optString("text").length()*100L);
             last=SystemClock.uptimeMillis();elapsed=0;paused=false;
             handler.post(new Runnable(){public void run(){
                 if(!dialog.isShowing())return;
                 long now=SystemClock.uptimeMillis();
-                if(!paused&&dialog.getWindow().getDecorView().hasWindowFocus())elapsed+=now-last;
+                boolean play=!paused&&dialog.getWindow().getDecorView().hasWindowFocus()&&Gate.open;
+                if(song!=null){
+                    if(!play&&song.isPlaying())song.pause();
+                    else if(play&&!song.isPlaying()&&elapsed+150<duration)song.start();
+                }
+                if(play)elapsed+=now-last;
                 last=now;
                 if(elapsed>=duration||item.optLong("expires")<=ServerTime.now()){index++;show();return;}
                 bar.setProgress((int)(elapsed*1000/duration));handler.postDelayed(this,50);

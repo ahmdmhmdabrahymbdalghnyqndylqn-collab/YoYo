@@ -41,6 +41,8 @@ public class VisualTest {
         for(int i=0;i<4;i++)EventStore.get(a).save(a,new JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("media",i==2?"voice":"").put("duration",7).put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
         EventStore.get(a).save(a,new JSONObject().put("type","story").put("id","first").put("from","self").put("to","peer").put("status","read").put("text","أوّل وردة من جنينتنا").put("expires",System.currentTimeMillis()+86400000L));
         for(int i=0;i<4;i++){a.tab=i;a.render();capture(a.root,"page"+i);}
+        RealtimeService.activeCall="fixture-call";
+        a.tab=2;a.render();capture(a.root,"active");RealtimeService.activeCall="";
         CallActivity incoming=Robolectric.buildActivity(CallActivity.class).get();
         incoming.mode="incoming";incoming.name="نور";incoming.phone="peer";incoming.build();
         capture(incoming.findViewById(android.R.id.content),"incoming");
@@ -50,6 +52,15 @@ public class VisualTest {
         ChatActivity c=Robolectric.buildActivity(ChatActivity.class,new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور")).create().get();
         Assert.assertNotNull(c.messages);
         capture(c.findViewById(android.R.id.content),"chat");
+        JSONObject source=EventStore.get(c).list(c,"peer","chat").get(0);
+        Quote.choose(c,source);
+        c.input.setText("مساء النور");c.input.setSelection(3);
+        c.refresh();c.refresh();
+        Assert.assertEquals(3,c.input.getSelectionStart());
+        Assert.assertEquals("مساء النور",c.input.getText().toString());
+        Assert.assertEquals(source.getString("id"),c.quoted.id);
+        capture(c.findViewById(android.R.id.content),"reply");
+        c.clearQuote();Assert.assertNull(c.quoted);
         Assert.assertTrue(c.scroll.getHeight()>700);
         Gate.show(a,false);
         java.util.Set<String> digits=new java.util.HashSet<>();

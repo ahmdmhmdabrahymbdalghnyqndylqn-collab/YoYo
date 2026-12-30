@@ -38,7 +38,7 @@ final class Rose {
         String[] icons={"chat","story","phone","settings"};
         LinearLayout top=row(a);pad(top,20,16,20,12);
         LinearLayout title=col(a);
-        title.addView(bold(a,labels[a.tab],29,C_TEXT));
+        TextView heading=bold(a,labels[a.tab],29,C_TEXT);title.addView(heading);
         a.connection=text(a,"",12,C_MUTED);title.addView(a.connection);
         top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout logo=row(a);glass(logo,false,32);pad(logo,6,5,14,5);
@@ -50,18 +50,7 @@ final class Rose {
         ScrollView sc=new ScrollView(a);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
         a.body=col(a);pad(a.body,18,10,18,24);sc.addView(a.body);
         root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout bar=row(a);glass(bar,false,36);pad(bar,6,6,6,6);
-        for(int i=0;i<4;i++){
-            int item=i;boolean active=i==a.tab;
-            LinearLayout tab=col(a);tab.setGravity(Gravity.CENTER);
-            if(active)glass(tab,true,30);
-            int ink=active?Color.WHITE:C_TEXT;
-            tab.addView(icon(a,icons[i],ink,29,null));
-            TextView label=bold(a,labels[i],12,ink);label.setGravity(Gravity.CENTER);label.setMaxLines(1);
-            tab.addView(label);tab.setSelected(active);tab.setContentDescription(labels[i]);
-            tab.setOnClickListener(v->{a.tab=item;a.render();});
-            bar.addView(tab,new LinearLayout.LayoutParams(0,dp(a,60),1));
-        }
+        PearlDock bar=new PearlDock(a,labels,icons,sc,heading);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(dp(a,12),dp(a,4),dp(a,12),dp(a,14));root.addView(bar,lp);
         page(a,root);a.renderContent();
@@ -69,7 +58,7 @@ final class Rose {
     static void person(MainActivity a,JSONObject peer,boolean calls){
         String id=peer.optString("id"),name=peer.optString("name");
         Runnable chat=()->a.startActivity(new Intent(a,ChatActivity.class).putExtra("phone",id).putExtra("name",name));
-        Runnable video=()->a.startActivity(new Intent(a,CallActivity.class).putExtra("mode","outgoing").putExtra("video",true).putExtra("phone",id).putExtra("name",name));
+        Runnable video=()->{if(!LiveCall.bring(a))a.startActivity(new Intent(a,CallActivity.class).putExtra("mode","outgoing").putExtra("video",true).putExtra("phone",id).putExtra("name",name));};
         LinearLayout panel=col(a);glass(panel,false,36);panel.setGravity(Gravity.CENTER);pad(panel,18,23,18,22);
         FrameLayout avatar=portrait(a,peer.optString("avatar"),108);
         FrameLayout crystal=new FrameLayout(a);glass(crystal,false,72);
