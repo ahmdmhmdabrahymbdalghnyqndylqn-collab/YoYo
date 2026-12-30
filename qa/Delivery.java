@@ -43,9 +43,12 @@ final class Delivery {
             if(i==3&&!"sample".equals(RealtimeService.ringing))throw new AssertionError("call not presented");
             if(i==4||i==5){
                 boolean chat=false,call=false;
+                for(int attempt=0;attempt<30&&!(chat&&call);attempt++){
+                android.os.SystemClock.sleep(40);
                 for(android.service.notification.StatusBarNotification n:a.getSystemService(NotificationManager.class).getActiveNotifications()){
                     if(n.getId()==9001)call=true;
                     if(n.getId()=="peer".hashCode()&&"رسالة جديدة".equals(n.getNotification().extras.getString(Notification.EXTRA_TEXT)))chat=true;
+                }
                 }
                 if(!chat||!call)throw new AssertionError("notification chat="+chat+" call="+call);
             }

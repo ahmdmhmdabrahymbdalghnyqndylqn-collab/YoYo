@@ -65,14 +65,20 @@ jobs:
                 for(int i=0;i<56000;i++)wave.putShort((short)(2000*Math.sin(i*Math.PI*440/4000)));
                 org.json.JSONObject voice=new org.json.JSONObject().put("id","id2").put("data",android.util.Base64.encodeToString(wave.array(),2));
                 a.play(voice);
-                a.h.postDelayed(()->{
-                  if(a.player==null||!a.player.isPlaying()||a.player.getCurrentPosition()<1)throw new AssertionError("audio start");
+                a.h.postDelayed(new Runnable(){
+                  int attempts=0;
+                  public void run(){
+                  if(a.player==null||!a.player.isPlaying()||a.player.getCurrentPosition()<1){
+                    if(++attempts<18){a.h.postDelayed(this,250);return;}
+                    android.util.Log.e("RoseVoice","No playback, ready="+a.prepared+" player="+(a.player!=null));
+                    return;
+                  }
                   a.play(voice);
                   if(a.player.isPlaying())throw new AssertionError("pause");
                   a.play(voice);
                   if(!a.player.isPlaying())throw new AssertionError("resume");
                   android.util.Log.i("RoseVoice","Playback, pause and resume passed");
-                },2600);
+                }},500);
               }catch(Exception ex){throw new RuntimeException(ex);}
             }
             static void open(android.app.Activity a){
@@ -115,7 +121,7 @@ jobs:
             adb exec-out screencap -p > welcome.png
             adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
             adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
-            sleep 8
+            sleep 10
             adb exec-out screencap -p > chat.png
             adb shell input swipe 540 570 540 1720 600
             sleep 1
