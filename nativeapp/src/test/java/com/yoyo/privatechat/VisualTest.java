@@ -43,9 +43,9 @@ public class VisualTest {
         for(int i=0;i<4;i++){a.tab=i;a.render();capture(a.root,"page"+i);}
         RealtimeService.activeCall="fixture-call";
         a.tab=2;a.render();capture(a.root,"active");RealtimeService.activeCall="";
-        CallActivity incoming=Robolectric.buildActivity(CallActivity.class).get();
+        CallSession incoming=new CallSession(Robolectric.buildActivity(CallActivity.class).get());
         incoming.mode="incoming";incoming.name="نور";incoming.phone="peer";incoming.build();
-        capture(incoming.findViewById(android.R.id.content),"incoming");
+        capture(incoming.screen.findViewById(android.R.id.content),"incoming");
         Prefs.put(a,"proof","fixture");
         a.welcome();capture(a.findViewById(android.R.id.content),"return");
         Prefs.put(a,"refresh","fixture");

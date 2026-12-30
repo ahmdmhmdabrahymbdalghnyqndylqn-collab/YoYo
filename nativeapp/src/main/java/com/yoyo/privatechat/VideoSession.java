@@ -4,7 +4,7 @@ import android.widget.*;
 import org.webrtc.*;
 
 final class VideoSession {
-    final CallActivity host;
+    final CallSession host;
     final FrameLayout stage;
     final SurfaceViewRenderer remote, preview;
     EglBase egl;
@@ -13,7 +13,7 @@ final class VideoSession {
     VideoSource source;
     VideoTrack local, other;
     boolean paused,closed;
-    VideoSession(CallActivity a){
+    VideoSession(CallSession a){
         host=a;stage=new FrameLayout(a);
         remote=new SurfaceViewRenderer(a);preview=new SurfaceViewRenderer(a);
         stage.addView(remote,new FrameLayout.LayoutParams(-1,-1));

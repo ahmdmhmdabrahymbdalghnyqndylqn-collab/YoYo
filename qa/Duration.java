@@ -8,7 +8,7 @@ import java.util.*;
 
 final class Duration {
     static PeerConnection other;
-    static CallActivity host;
+    static CallSession host;
     static final List<IceCandidate> early=new ArrayList<>();
     static boolean ready;
     static boolean restarted;
@@ -30,7 +30,7 @@ final class Duration {
         public void onSetFailure(String issue){Log.e("Duration",issue);}
         public void onCreateFailure(String issue){Log.e("Duration",issue);}
     }
-    static void receive(CallActivity a,String kind,JSONObject parts){
+    static void receive(CallSession a,String kind,JSONObject parts){
         host=a;a.h.post(()->{
         try{
             if(kind.equals("ice")){
@@ -61,6 +61,14 @@ final class Duration {
                 a.h.postDelayed(()->{
                     if(a.connected&&!a.ended){a.lastRestart=0;a.restartPath();}
                 },45000);
+                a.h.postDelayed(()->a.screen.recreate(),15000);
+                for(int at:new int[]{30000,80000,140000})a.h.postDelayed(()->{
+                    android.os.PowerManager power=(android.os.PowerManager)a.getSystemService("power");
+                    a.pc.getStats(stats->{
+                        for(RTCStats stat:stats.getStatsMap().values())if(stat.getType().equals("inbound-rtp"))
+                            Log.i("Duration","at "+at+" interactive "+power.isInteractive()+" received "+stat.getMembers().get("packetsReceived"));
+                    });
+                },at);
                 a.h.postDelayed(()->{
                     if(!a.ended&&a.connected&&restarted&&a.pc.connectionState()==PeerConnection.PeerConnectionState.CONNECTED){
                         long seconds=(android.os.SystemClock.elapsedRealtime()-a.connectedAt)/1000;

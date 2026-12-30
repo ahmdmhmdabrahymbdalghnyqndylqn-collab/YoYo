@@ -53,8 +53,8 @@ jobs:
           sed -i 's/super.onResume();RealtimeService.openChat/super.onResume();if(BuildConfig.DEBUG)return;RealtimeService.openChat/;s/unregisterReceiver(receiver);/if(!BuildConfig.DEBUG)unregisterReceiver(receiver);/' "$dir/ChatActivity.java"
           sed -i 's/finish();return;}build();/finish();return;}build();h.postDelayed(()->Preview.verifyVoice(this),3200);/' "$dir/ChatActivity.java"
           cp qa/Delivery.java qa/Interaction.java qa/Duration.java "$dir/"
-          sed -i 's/if(getIntent().getBooleanExtra("fixture",false))/if(getIntent().getBooleanExtra("duration",false)){Duration.begin(this);finish();return;}if(getIntent().getBooleanExtra("fixture",false))/' "$dir/MainActivity.java"
-          sed -i 's/void send(String kind,JSONObject parts)throws Exception{/void send(String kind,JSONObject parts)throws Exception{if(BuildConfig.DEBUG){Duration.receive(this,kind,parts);return;}/' "$dir/CallActivity.java"
+          sed -i 's/if(getIntent().getBooleanExtra("fixture",false))/if(getIntent().getBooleanExtra("resumeCall",false)){LiveCall.bring(this);finish();return;}if(getIntent().getBooleanExtra("duration",false)){Duration.begin(this);finish();return;}if(getIntent().getBooleanExtra("fixture",false))/' "$dir/MainActivity.java"
+          sed -i 's/void send(String kind,JSONObject parts)throws Exception{/void send(String kind,JSONObject parts)throws Exception{if(BuildConfig.DEBUG){Duration.receive(this,kind,parts);return;}/' "$dir/CallSession.java"
           sed -i 's/void connect(){/void connect(){if(BuildConfig.DEBUG)return;/' "$dir/RealtimeService.java"
           sed -i 's/h.postDelayed(()->Preview.verifyVoice(this),3200);/h.postDelayed(()->Preview.verifyVoice(this),3200);h.postDelayed(()->Interaction.test(this),12500);/' "$dir/ChatActivity.java"
           sed -i 's/private static final String ALIAS/static String ALIAS/' "$dir/CryptoBox.java"
@@ -144,7 +144,15 @@ jobs:
             adb logcat -d -s AndroidRuntime:E RoseVoice:I > runtime.txt
             adb shell am force-stop com.yoyo.rose
             adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez duration true
-            sleep 208
+            sleep 25
+            adb shell input keyevent 3
+            sleep 12
+            adb shell input keyevent 223
+            sleep 118
+            adb shell input keyevent 224
+            adb shell input keyevent 82
+            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez resumeCall true
+            sleep 55
             adb exec-out screencap -p > duration.png
             adb logcat -d -s AndroidRuntime:E Duration:I | tail -50 >> runtime.txt
             adb logcat -d -s AndroidRuntime:E RoseVoice:I | tail -40 >> runtime.txt

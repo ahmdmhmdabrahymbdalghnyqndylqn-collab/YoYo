@@ -1,6 +1,7 @@
 package com.yoyo.privatechat;
 import android.app.*;import android.content.*;import android.content.pm.ServiceInfo;import android.media.*;import android.os.*;import androidx.core.app.NotificationCompat;import androidx.core.content.ContextCompat;import okhttp3.*;import org.json.*;import java.util.*;
 public class RealtimeService extends Service{
+ static CallSession session;
  public static final String ACTION_EVENT="com.yoyo.privatechat.EVENT",EXTRA_JSON="json";public static volatile boolean connected=false;public static volatile String openChat="",activeCall="",activePeer="";public static volatile boolean activeOutgoing=false;
  static volatile String ringing="";
  static android.net.Uri melody(Context c){return android.net.Uri.parse("android.resource://"+c.getPackageName()+"/raw/yoyo_ring");}
@@ -9,8 +10,10 @@ public class RealtimeService extends Service{
     signals.remove(cid);
  }
  static final Set<String>offers=Collections.synchronizedSet(new HashSet<>());static final Map<String,List<String>>signals=new java.util.concurrent.ConcurrentHashMap<>();Handler h=new Handler(Looper.getMainLooper());WebSocket ws;boolean stopping=false;int ref=1,ticks=0;
- public void onCreate(){super.onCreate();channels(this);Notification n=notice("جاري الاتصال…");if(Build.VERSION.SDK_INT>=34)startForeground(10,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING);else startForeground(10,n);connect();h.postDelayed(pulse,25000);h.postDelayed(fallbackSync,2500);}
- Notification notice(String s){PendingIntent p=PendingIntent.getActivity(this,activeCall.isEmpty()?1:11,activeCall.isEmpty()?new Intent(this,MainActivity.class):LiveCall.intent(this),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);return new NotificationCompat.Builder(this,"yoyo_connection_v2").setSmallIcon(R.drawable.ic_heart).setContentTitle("يويو").setContentText(s).setOngoing(true).setContentIntent(p).setSilent(true).build();}
+ public void onCreate(){super.onCreate();channels(this);Notification n=notice("جاري الاتصال…");if(Build.VERSION.SDK_INT>=29)startForeground(10,n,Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING:0);else startForeground(10,n);connect();h.postDelayed(pulse,25000);h.postDelayed(fallbackSync,2500);}
+ Notification notice(String s){PendingIntent p=PendingIntent.getActivity(this,activeCall.isEmpty()?1:11,activeCall.isEmpty()?new Intent(this,MainActivity.class):LiveCall.intent(this),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);NotificationCompat.Builder builder=new NotificationCompat.Builder(this,"yoyo_connection_v2").setSmallIcon(R.drawable.ic_heart).setContentTitle("يويو").setContentText(activeCall.isEmpty()?s:"اضغط للعودة إلى المكالمة").setOngoing(true).setContentIntent(p).setSilent(true);
+ if(!activeCall.isEmpty())builder.addAction(0,"إنهاء المكالمة",PendingIntent.getService(this,12,new Intent(this,RealtimeService.class).setAction("end").putExtra("id",activeCall),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+ return builder.build();}
  void state(boolean v){connected=v;Api.changed(this);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(10,notice(v?"جاهز لاستقبال رسائلك ومكالماتك":"الاتصال مقطوع — جارٍ إعادة المحاولة"));}
  void connect(){if(stopping||!Prefs.hasProfile(this))return;Api.job(()->{Api.refresh(this);Api.contacts(this);},e->{if(stopping)return;if(e!=null){state(false);h.postDelayed(this::connect,8000);return;}if(ws!=null)ws.cancel();ws=Api.HTTP.newWebSocket(new Request.Builder().url(Api.BASE.replace("https://","wss://")+"/realtime/v1/websocket?apikey="+Api.KEY+"&vsn=1.0.0").build(),new WebSocketListener(){public void onOpen(WebSocket s,Response r){try{JSONArray changes=new JSONArray().put(new JSONObject().put("event","*").put("schema","public").put("table","yoyo_native_events"));JSONObject config=new JSONObject().put("broadcast",new JSONObject().put("self",false)).put("presence",new JSONObject().put("key",Prefs.phone(RealtimeService.this))).put("postgres_changes",changes);send("realtime:yoyo-native","phx_join",new JSONObject().put("config",config).put("access_token",Prefs.get(RealtimeService.this,"token")));}catch(Exception ex){s.cancel();}}
  public void onMessage(WebSocket s,String text){if(s!=ws||stopping)return;try{JSONObject o=new JSONObject(text);String event=o.optString("event");if(event.equals("phx_reply")&&o.optString("topic").equals("realtime:yoyo-native")){if(o.getJSONObject("payload").optString("status").equals("ok")){if(connected)return;h.post(()->state(true));Api.job(()->Api.sync(RealtimeService.this,false),err->{});}else s.cancel();}if(event.equals("postgres_changes")){JSONObject record=o.getJSONObject("payload").getJSONObject("data").optJSONObject("record");if(record!=null)Api.job(()->Api.realtimeRecord(RealtimeService.this,record),err->{if(err!=null)Api.job(()->Api.sync(RealtimeService.this,false),x->{});});}}catch(Exception ignored){}}
@@ -51,14 +54,22 @@ public class RealtimeService extends Service{
    if(callLock!=null&&callLock.isHeld())callLock.release();
    callLock=null;
  }
- public int onStartCommand(Intent i,int f,int start){if(Prefs.hasProfile(this)&&(!connected||ws==null))h.post(this::connect);if(i!=null&&"idle".equals(i.getAction())){
+ public int onStartCommand(Intent i,int f,int start){
+ if(i!=null&&"end".equals(i.getAction())&&session!=null&&activeCall.equals(i.getStringExtra("id")))session.hangup(true);
+ if(Prefs.hasProfile(this)&&(!connected||ws==null))h.post(this::connect);if(i!=null&&"idle".equals(i.getAction())&&activeCall.isEmpty()){
     releaseLock();
-    if(Build.VERSION.SDK_INT>=34)startForeground(10,notice("اتصال يويو"),ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING);
+    if(Build.VERSION.SDK_INT>=30)startForeground(10,notice("اتصال يويو"),Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING:0);
     state(connected);
  }
  if(i!=null&&"microphone".equals(i.getAction())&&!activeCall.isEmpty()){
     if(callLock==null)callLock=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"YOYO:activeCall");
     callLock.setReferenceCounted(false);callLock.acquire(6L*60*60*1000);
- }if(i!=null&&"reject".equals(i.getAction())){String peer=i.getStringExtra("peer"),id=i.getStringExtra("callId");cancelIncoming(this,id);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(9001);Api.job(()->Api.send(this,Api.base(this,peer,"call_hangup").put("callId",id)),e->{});}if(i!=null&&"microphone".equals(i.getAction()))((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(10,notice("اضغط للعودة إلى المكالمة"));if(i!=null&&"microphone".equals(i.getAction())&&Build.VERSION.SDK_INT>=34)try{startForeground(10,notice("مكالمة يويو قيد الاستخدام"),ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING|ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);}catch(Exception ignored){}return START_STICKY;}
+ }if(i!=null&&"reject".equals(i.getAction())){String peer=i.getStringExtra("peer"),id=i.getStringExtra("callId");cancelIncoming(this,id);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(9001);Api.job(()->Api.send(this,Api.base(this,peer,"call_hangup").put("callId",id)),e->{});}if(i!=null&&"microphone".equals(i.getAction())&&!activeCall.isEmpty()){
+    Notification n=notice("مكالمة يويو");
+    try{
+        if(Build.VERSION.SDK_INT>=30)startForeground(10,n,(Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING:0)|ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+        else startForeground(10,n);
+    }catch(RuntimeException e){Ui.toast(this,"تعذر تشغيل الميكروفون بالخلفية، أبقِ التطبيق مفتوحًا");}
+ }return START_STICKY;}
  public void onDestroy(){releaseLock();stopping=true;connected=false;h.removeCallbacksAndMessages(null);if(ws!=null)ws.cancel();super.onDestroy();}public IBinder onBind(Intent i){return null;}public static void start(Context c){try{ContextCompat.startForegroundService(c,new Intent(c,RealtimeService.class));}catch(Exception ignored){try{c.startService(new Intent(c,RealtimeService.class));}catch(Exception ignored2){}}}
 }
