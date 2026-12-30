@@ -155,9 +155,31 @@ final class Moments {
             confirm.setOnDismissListener(d->{if(!deleting)paused=wasPaused;});
             confirm.show();
         }
+        void protectHost(){
+            if(host.peerViewer!=this)return;
+            host.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            host.findViewById(android.R.id.content).setVisibility(View.VISIBLE);
+            host.peerViewer=null;
+        }
         void open(){
-            dialog.setOnDismissListener(d->{stopSong();handler.removeCallbacksAndMessages(null);if(!host.isDestroyed())host.renderContent();});
-            show();if(index<items.size())dialog.show();
+            if(!Gate.open||host.peerViewer!=null)return;
+            dialog.setOnDismissListener(d->{
+                protectHost();stopSong();handler.removeCallbacksAndMessages(null);
+                if(!host.isDestroyed())host.renderContent();
+            });
+            show();
+            if(index>=items.size())return;
+            dialog.show();
+            if(!own){
+                host.peerViewer=this;
+                // Hide the entire underlying page before making the opaque story capturable.
+                View page=host.findViewById(android.R.id.content);
+                page.setVisibility(View.INVISIBLE);
+                page.postOnAnimation(()->page.postOnAnimation(()->{
+                    if(host.peerViewer==this&&Gate.open&&dialog.isShowing()&&!host.isFinishing())
+                        host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }));
+            }
         }
         void show(){
             stopSong();

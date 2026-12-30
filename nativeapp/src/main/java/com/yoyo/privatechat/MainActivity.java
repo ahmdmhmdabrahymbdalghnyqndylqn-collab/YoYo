@@ -2,6 +2,7 @@ package com.yoyo.privatechat;
 import android.Manifest;import android.app.*;import android.content.*;import android.graphics.*;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.view.*;import android.widget.*;import androidx.activity.result.*;import androidx.activity.result.contract.*;import androidx.appcompat.app.AppCompatActivity;import androidx.core.app.*;import androidx.core.content.ContextCompat;import org.json.*;import java.util.*;
 public class MainActivity extends AppCompatActivity{
  LinearLayout body,root;int tab=0;boolean registering=false;String pick="avatar";TextView connection;
+ Moments.Viewer peerViewer;
  boolean picking;
  void chooseFile(String type){
     pick=type;picking=Gate.open;
@@ -98,5 +99,5 @@ public class MainActivity extends AppCompatActivity{
   new AlertDialog.Builder(this).setTitle("دعوتك جاهزة").setView(box).setPositiveButton("إغلاق",null).setNeutralButton("إنشاء رمز جديد",(d,w)->createInvitation()).show();
  }
 
- protected void onResume(){super.onResume();if(body!=null)renderContent();ContextCompat.registerReceiver(this,events,new IntentFilter(RealtimeService.ACTION_EVENT),ContextCompat.RECEIVER_NOT_EXPORTED);if(Prefs.hasProfile(this)){RealtimeService.start(this);Api.job(()->{Api.sync(this,false);},e->{if(e!=null)Api.job(()->Api.report(this,"main_resume",new Exception(e),""),x->{});else renderContent();});}}protected void onPause(){unregisterReceiver(events);super.onPause();}
+ protected void onResume(){super.onResume();if(body!=null)renderContent();ContextCompat.registerReceiver(this,events,new IntentFilter(RealtimeService.ACTION_EVENT),ContextCompat.RECEIVER_NOT_EXPORTED);if(Prefs.hasProfile(this)){RealtimeService.start(this);Api.job(()->{Api.sync(this,false);},e->{if(e!=null)Api.job(()->Api.report(this,"main_resume",new Exception(e),""),x->{});else renderContent();});}}protected void onPause(){if(peerViewer!=null){Moments.Viewer v=peerViewer;v.protectHost();v.dialog.dismiss();}unregisterReceiver(events);super.onPause();}
 }
