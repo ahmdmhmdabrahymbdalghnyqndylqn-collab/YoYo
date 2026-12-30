@@ -56,6 +56,10 @@ jobs:
             static void open(android.app.Activity a){
               try{
                 Prefs.put(a,"refresh","fixture");Prefs.put(a,"id","self");Gate.open=true;
+                Gate.save(a,"54321");
+                String key=CryptoBox.publicKey();
+                String payload=CryptoBox.seal(a,new org.json.JSONObject().put("text","probe"),"peer",key);
+                if(!"probe".equals(CryptoBox.open(a,payload,key).getString("text")))throw new AssertionError();
                 String[] texts={"مساء الورد","كيف كان يومك؟","صار أحلى لما حكينا","اشتقتلك"};
                 for(int i=0;i<4;i++)EventStore.get(a).save(a,new org.json.JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("media",i==2?"voice":"").put("duration",7).put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
                 a.startActivity(new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور"));
@@ -65,31 +69,33 @@ jobs:
           JAVA
           gradle :nativeapp:assembleDebug
           sudo chmod 666 /dev/kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager 'system-images;android-34;google_apis;x86_64' 'emulator'
-          avdmanager create avd -n rose -d pixel_6 --force -k 'system-images;android-34;google_apis;x86_64'
       - name: Verify launch on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          "$ANDROID_HOME/emulator/emulator" -avd rose -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot >/tmp/avd.log 2>&1 &
-          timeout 180 adb wait-for-device || { tail /tmp/avd.log; exit 1; }
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done
-          adb shell input keyevent 82
-          adb shell settings put system font_scale 1.0
-          adb install nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
-          adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
-          sleep 6
-          adb exec-out screencap -p > welcome.png
-          adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
-          adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
-          sleep 3
-          adb exec-out screencap -p > chat.png
-          adb shell input keyevent 3
-          sleep 2
-          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
-          sleep 3
-          adb exec-out screencap -p > pin.png
-          adb logcat -d -s AndroidRuntime:E | tail -40
-          gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -feature -Vulkan
+          disable-animations: true
+          emulator-boot-timeout: 240
+          script: |
+            adb shell input keyevent 82
+            adb shell settings put system font_scale 1.0
+            adb install nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
+            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
+            sleep 6
+            adb exec-out screencap -p > welcome.png
+            adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
+            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
+            sleep 3
+            adb exec-out screencap -p > chat.png
+            adb shell input keyevent 3
+            sleep 2
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
+            sleep 3
+            adb exec-out screencap -p > pin.png
+            adb logcat -d -s AndroidRuntime:E | tail -40 > runtime.txt
+            gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
