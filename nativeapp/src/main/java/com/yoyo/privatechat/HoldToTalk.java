@@ -29,7 +29,7 @@ final class HoldToTalk implements View.OnTouchListener {
                 if(chat.locked&&dy<dp(chat,18)){held=false;chat.stopRecord(true);}
                 return true;
             case MotionEvent.ACTION_UP:
-                if(held&&!chat.locked)chat.stopRecord(true);
+                if(held&&!chat.locked){if(android.os.SystemClock.elapsedRealtime()-chat.recordAt<350)chat.locked=true;else chat.stopRecord(true);}
                 break;
             case MotionEvent.ACTION_CANCEL:
                 if(held&&!chat.locked)chat.stopRecord(false);

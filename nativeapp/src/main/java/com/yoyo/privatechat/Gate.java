@@ -70,7 +70,7 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
                                     note.setText("رمز غير صحيح");
                                 }else{
                                     prefs.edit().remove("attempts").remove("until").apply();open=true;
-                                    if(!change){d.dismiss();if(after!=null)after.run();return;}
+                                    if(!change){ d.dismiss();Bloom.show(a);if(after!=null)after.run();return;}
                                     note.setText("");title.setText("رمز جديد");step[0]=1;
                                 }
                             }else if(step[0]==1){first[0]=entered;step[0]=2;title.setText("تأكيد الرمز");}

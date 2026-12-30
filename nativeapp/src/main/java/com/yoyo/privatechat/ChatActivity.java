@@ -2,20 +2,20 @@ package com.yoyo.privatechat;
 import android.Manifest;import android.content.*;import android.graphics.Color;import android.media.*;import android.os.*;import android.view.*;import android.widget.*;import androidx.activity.result.*;import androidx.activity.result.contract.*;import androidx.appcompat.app.AppCompatActivity;import androidx.core.app.*;import androidx.core.content.ContextCompat;import org.json.*;import java.util.*;import java.io.*;
 public class ChatActivity extends AppCompatActivity{
  String phone,name;volatile Quote quoted;LinearLayout replyView;String lastRender="";LinearLayout messages;ScrollView scroll;EditText input;TextView recordInfo;Ui.Icon mic;MediaRecorder recorder;MediaPlayer player;File voice;long recordAt;Handler h=new Handler(Looper.getMainLooper());boolean busy=false;
- boolean choosing;
+ ThreadKit kit;boolean choosing;
  final ActivityResultLauncher<String[]> pick=registerForActivityResult(new ActivityResultContracts.OpenDocument(),uri->{if(choosing&&!((android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked())Gate.open=true;choosing=false;if(uri!=null)Api.job(()->{String data=Photo.encode(this,uri);if(data.isEmpty())throw new Exception("تعذر فتح الصورة");sendNow("","image",data,0);},e->{if(e!=null)Ui.toast(this,e);refresh();});});
  final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){refresh();}};
  public void onCreate(Bundle b){super.onCreate(b);phone=getIntent().getStringExtra("phone");name=getIntent().getStringExtra("name");if(phone==null||!Prefs.hasProfile(this)){finish();return;}build();}
- void build(){LinearLayout root=Ui.col(this);
+ void build(){kit=new ThreadKit(this);LinearLayout root=Ui.col(this);
  FrameLayout header=new FrameLayout(this);
- LinearLayout center=Ui.col(this);center.setGravity(Gravity.CENTER);
- Ui.pad(center,0,12,0,10);
+ LinearLayout center=Ui.row(this);center.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);center.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+ Ui.pad(center,115,9,54,9);
  ImageView av=new ImageView(this);Avatar.into(av,EventStore.contact(this,phone).optString("avatar"));
  Ui.round(av,Ui.C_SOFT,40);av.setClipToOutline(true);
  FrameLayout ring=new FrameLayout(this);
- ring.addView(av,new FrameLayout.LayoutParams(Ui.dp(this,74),Ui.dp(this,74),Gravity.CENTER));
+ ring.addView(av,new FrameLayout.LayoutParams(Ui.dp(this,46),Ui.dp(this,46),Gravity.CENTER));
  ring.addView(new PearlRing(this),new FrameLayout.LayoutParams(-1,-1));
- center.addView(ring,new LinearLayout.LayoutParams(Ui.dp(this,84),Ui.dp(this,84)));
+ center.addView(ring,new LinearLayout.LayoutParams(Ui.dp(this,52),Ui.dp(this,52)));
  String registered=EventStore.contact(this,phone).optString("name","");
  if(!registered.trim().isEmpty())name=registered;
  TextView title=Ui.bold(this,name==null||name.trim().isEmpty()?"يويو":name,21,Ui.C_TEXT);
@@ -23,17 +23,20 @@ public class ChatActivity extends AppCompatActivity{
  center.addView(title,new LinearLayout.LayoutParams(-2,-2));header.addView(center,new FrameLayout.LayoutParams(-1,-2));
  LinearLayout calls=Ui.row(this);Ui.round(calls,Ui.C_SOFT,28);
  for(boolean camera:new boolean[]{false,true})calls.addView(Ui.icon(this,camera?"video":"phone",Ui.C_ACCENT,48,()->{if(!LiveCall.bring(this))startActivity(new Intent(this,CallActivity.class).putExtra("mode","outgoing").putExtra("video",camera).putExtra("phone",phone).putExtra("name",name));}));
- FrameLayout.LayoutParams left=new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT);left.setMargins(Ui.dp(this,10),Ui.dp(this,26),0,0);header.addView(calls,left);
+ FrameLayout.LayoutParams left=new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT);left.setMargins(Ui.dp(this,10),Ui.dp(this,11),0,0);header.addView(calls,left);
  Ui.Icon back=Ui.icon(this,"back",Ui.C_TEXT,48,this::finish);Ui.round(back,Ui.C_SOFT,25);
- FrameLayout.LayoutParams right=new FrameLayout.LayoutParams(Ui.dp(this,48),Ui.dp(this,48),Gravity.RIGHT);right.setMargins(0,Ui.dp(this,26),Ui.dp(this,12),0);header.addView(back,right);
- root.addView(header);
+ FrameLayout.LayoutParams right=new FrameLayout.LayoutParams(Ui.dp(this,48),Ui.dp(this,48),Gravity.RIGHT);right.setMargins(0,Ui.dp(this,11),Ui.dp(this,12),0);header.addView(back,right);
+ Rose.glass(header,false,36);root.addView(header);
+ center.setOnClickListener(v->kit.tools());title.setOnClickListener(v->kit.tools());
+ root.addView(kit.pin);
  
- scroll=new ScrollView(this);scroll.setFillViewport(true);messages=Ui.col(this);messages.setGravity(Gravity.BOTTOM);Ui.pad(messages,16,10,16,12);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));scroll.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+ scroll=new ScrollView(this);scroll.setFillViewport(true);messages=Ui.col(this);messages.setGravity(Gravity.BOTTOM);Ui.pad(messages,16,10,16,12);scroll.addView(messages);FrameLayout stage=new FrameLayout(this);stage.addView(scroll);stage.addView(kit.jump,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT));root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
+ scroll.setOnScrollChangeListener((v,x,y,ox,oy)->{if(!scroll.canScrollVertically(1))kit.reset();});scroll.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
  scroll.setFocusable(false);
  scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or0,ob)->{if(input!=null&&input.hasFocus()&&ob-ot>b-t)bottom();});
  replyView=Ui.col(this);Ui.pad(replyView,14,3,14,4);replyView.setVisibility(View.GONE);root.addView(replyView);
  recordInfo=Ui.text(this,"",14,Ui.C_ACCENT);recordInfo.setGravity(Gravity.CENTER);recordInfo.setVisibility(View.GONE);root.addView(recordInfo);LinearLayout composer=Ui.row(this);Ui.pad(composer,6,6,6,6);composer.addView(Ui.icon(this,"plus",Ui.C_ACCENT,42,()->{choosing=Gate.open;try{pick.launch(new String[]{"image/*"});}catch(ActivityNotFoundException ex){choosing=false;Ui.toast(this,"تعذّر فتح المعرض");}}));input=Ui.input(this,"اكتب رسالة",false);input.setBackground(null);Ui.pad(input,6,5,6,5);input.setSingleLine(false);input.setMaxLines(4);input.setMinHeight(Ui.dp(this,46));input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
- input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));mic=Ui.icon(this,"mic",Color.WHITE,48,this::record);mic.setOnTouchListener(new HoldToTalk(this));recordInfo.setOnClickListener(v->stopRecord(false));Ui.round(mic,Ui.C_ACCENT,25);composer.addView(mic);Ui.Icon send=Ui.icon(this,"send",Color.WHITE,48,()->{String txt=input.getText().toString().trim();if(txt.isEmpty()||busy)return;if(txt.length()>8000){Ui.toast(this,"الرسالة طويلة جدًا");return;}busy=true;input.setText("");Api.job(()->sendNow(txt,"","",0),e->{busy=false;if(e!=null){Ui.toast(this,e);if(input.length()==0){input.setText(txt);input.setSelection(txt.length());}}refresh();});});Ui.round(send,Ui.C_ACCENT,24);composer.addView(send);send.setVisibility(View.GONE);
+ input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));mic=Ui.icon(this,"mic",Color.WHITE,48,this::record);mic.setOnTouchListener(new HoldToTalk(this));recordInfo.setOnClickListener(v->stopRecord(false));mic.color=Ui.C_ACCENT;Rose.glass(mic,false,25);composer.addView(mic);Ui.Icon send=Ui.icon(this,"send",Color.WHITE,48,()->{String txt=input.getText().toString().trim();if(txt.isEmpty()||busy)return;if(txt.length()>8000){Ui.toast(this,"الرسالة طويلة جدًا");return;}busy=true;input.setText("");Api.job(()->sendNow(txt,"","",0),e->{busy=false;if(e!=null){Ui.toast(this,e);if(input.length()==0){input.setText(txt);input.setSelection(txt.length());}}refresh();});});Ui.round(send,Ui.C_ACCENT,24);composer.addView(send);send.setVisibility(View.GONE);
  input.addTextChangedListener(new android.text.TextWatcher(){
  public void beforeTextChanged(CharSequence c,int start,int count,int after){}
  public void onTextChanged(CharSequence c,int start,int before,int count){}
@@ -47,15 +50,15 @@ public class ChatActivity extends AppCompatActivity{
     Quote q=quoted;
     JSONObject payload=Api.base(this,phone,"chat").put("text",text).put("media",media).put("data",data).put("duration",duration);
     if(q!=null)payload.put("reply",q.text).put("replyId",q.id).put("replyFrom",q.from);
-    Api.send(this,payload);
+    ThreadKit.queue(this,payload);
     h.post(()->{if(q==quoted)clearQuote();bottom();});
  }
  void refresh(){
     if(messages==null||isDestroyed())return;
     boolean follow=messages.getChildCount()==0||!scroll.canScrollVertically(1);
-    List<JSONObject>list=EventStore.get(this).list(this,phone,"chat");
+    List<JSONObject>list=kit.list();kit.update(list,follow);
     StringBuilder stateKey=new StringBuilder(playing).append(speed).append(Gate.open).append(player!=null&&prepared&&player.isPlaying());
-    for(JSONObject m:list)stateKey.append(m.optString("id")).append(m.optString("status")).append(m.optBoolean("unavailable"));
+    for(JSONObject m:list)stateKey.append(m.optString("id")).append(m.optString("status")).append(m.optBoolean("unavailable")).append(m.optString("text")).append(m.optString("myEmoji")).append(m.optString("peerEmoji")).append(m.optString("reply"));
     String key=stateKey.toString();
     if(lastRender.equals(key))return;
     lastRender=key;messages.removeAllViews();
@@ -70,10 +73,12 @@ public class ChatActivity extends AppCompatActivity{
  LinearLayout.LayoutParams dateParams=new LinearLayout.LayoutParams(-2,-2);dateParams.gravity=Gravity.CENTER_HORIZONTAL;
  dateParams.setMargins(0,Ui.dp(this,12),0,Ui.dp(this,12));messages.addView(divider,dateParams);lastDay=day;
  }
- boolean mine=Prefs.phone(this).equals(m.optString("from"));LinearLayout outer=Ui.col(this);outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);Ui.pad(outer,0,4,0,4);outer.setTag(m.optString("id"));LinearLayout bubble=new Quote.Swipe(this,m);bubble.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);Ui.round(bubble,mine?Ui.C_ACCENT:Color.WHITE,24);Ui.pad(bubble,16,9,16,8);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.gravity=mine?Gravity.RIGHT:Gravity.LEFT;outer.addView(bubble,bp);int col=mine?Color.WHITE:Ui.C_TEXT;if(!m.optString("reply").isEmpty()){Quote q=new Quote(m.optString("replyId"),m.optString("replyFrom"),m.optString("reply"));bubble.addView(q.card(this,false,mine));Ui.space(bubble,6);}if(m.optString("media").equals("image")){Ui.pad(bubble,6,6,6,8);Photo.show(this,bubble,m.optString("data"));}else if(m.optString("media").equals("voice")){voiceBubble(bubble,m,mine,col);}else{TextView t=Ui.text(this,m.optString("text"),17,col);t.setMaxWidth(Ui.dp(this,255));bubble.addView(t);}String state=m.optString("status"),status=m.optBoolean("unavailable")?"":mine?(state.equals("read")?" · ✓✓ شوهدت":state.equals("delivered")?" · ✓✓":" · ✓"):"";bubble.addView(Ui.text(this,new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(m.optLong("ts")))+status,10,mine?0xffffdce6:Ui.C_MUTED));messages.addView(outer);if(!mine&&!m.optBoolean("unavailable")&&!m.optString("status").equals("read"))unread.add(m.optString("id"));}if(follow)bottom();if(Gate.open&&!unread.isEmpty())Api.job(()->{for(String id:unread)Api.request(this,"/rest/v1/yoyo_native_events?id=eq."+id,"PATCH",new JSONObject().put("delivered",true).put("seen",true),true);},e->{});}
- void record(){if(!RealtimeService.activeCall.isEmpty()){Ui.toast(this,"أنهِ المكالمة قبل التسجيل");return;}if(player!=null){stopVoice();refresh();}if(recorder!=null){stopRecord(true);return;}if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=0){ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},8);return;}try{AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);am.setMode(AudioManager.MODE_NORMAL);if(Build.VERSION.SDK_INT>=31)am.clearCommunicationDevice();else am.setSpeakerphoneOn(false);voice=File.createTempFile("voice-",".m4a",getCacheDir());recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setAudioEncodingBitRate(48000);recorder.setAudioSamplingRate(44100);recorder.setOutputFile(voice.getAbsolutePath());recorder.prepare();recorder.start();recordAt=SystemClock.elapsedRealtime();recordInfo.setVisibility(View.VISIBLE);h.post(recordTick);mic.setAlpha(.4f);}catch(Exception e){stopRecord(false);Ui.toast(this,"تعذر تشغيل الميكروفون");}}
- final Runnable recordTick=new Runnable(){public void run(){if(recorder==null)return;long sec=(SystemClock.elapsedRealtime()-recordAt)/1000;recordInfo.setText("● "+sec+" ث  ·  "+(locked?"اضغط الميكروفون للإرسال":"ارفع للتثبيت")+"   × إلغاء");if(sec>=45)stopRecord(true);else h.postDelayed(this,1000);}};
- void stopRecord(boolean send){h.removeCallbacks(recordTick);if(recorder==null)return;long elapsed=SystemClock.elapsedRealtime()-recordAt;int seconds=(int)((elapsed+999)/1000);boolean requested=send;locked=false;try{recorder.stop();}catch(Exception e){send=false;}recorder.release();recorder=null;mic.setAlpha(1f);recordInfo.setVisibility(View.GONE);File f=voice;if(requested&&(!send||elapsed<350))Ui.toast(this,"استمر بالضغط لتسجيل رسالة صوتية");if(send&&elapsed>=350)Api.job(()->{byte[] b;try(FileInputStream in=new FileInputStream(f);ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);b=out.toByteArray();}if(b.length>340000)throw new Exception("الفويس كبير؛ جرّب تسجيلًا أقصر");sendNow("","voice",android.util.Base64.encodeToString(b,2),seconds);f.delete();},e->{if(e!=null)Ui.toast(this,e);refresh();});else if(f!=null)f.delete();}
+ boolean mine=Prefs.phone(this).equals(m.optString("from"));LinearLayout outer=Ui.col(this);outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);Ui.pad(outer,0,4,0,4);outer.setTag(m.optString("id"));LinearLayout bubble=new Quote.Swipe(this,m);bubble.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);Rose.glass(bubble,false,24);if(mine)bubble.getBackground().setColorFilter(0x40bf90ff,android.graphics.PorterDuff.Mode.SRC_ATOP);Ui.pad(bubble,16,9,16,8);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.gravity=mine?Gravity.LEFT:Gravity.RIGHT;outer.addView(bubble,bp);outer.setOnLongClickListener(v->{kit.menu(m);return true;});int col=Ui.C_TEXT;if(!m.optString("reply").isEmpty()){Quote q=new Quote(m.optString("replyId"),m.optString("replyFrom"),m.optString("reply"));bubble.addView(q.card(this,false,mine));Ui.space(bubble,6);}if(m.optString("media").equals("image")){Ui.pad(bubble,6,6,6,8);Photo.show(this,bubble,m.optString("data"));}else if(m.optString("media").equals("voice")){voiceBubble(bubble,m,mine,col);}else{TextView t=Ui.text(this,m.optString("text"),17,col);t.setMaxWidth(Ui.dp(this,255));android.text.util.Linkify.addLinks(t,android.text.util.Linkify.WEB_URLS);t.setLinkTextColor(Ui.C_ACCENT);t.setOnLongClickListener(v->{Quote.choose(this,m);return true;});bubble.addView(t);}String reactions=m.optString("myEmoji")+m.optString("peerEmoji");
+ TextView more=Ui.bold(this,reactions+"   ⋯",16,Ui.C_ACCENT);Ui.pad(more,10,3,10,3);more.setOnClickListener(v->kit.menu(m));bubble.addView(more);
+ String state=m.optString("status"),status=m.optBoolean("unavailable")?"":mine?state.equals("queued")?" ◷":(state.equals("read")?" · ✓✓ شوهدت":state.equals("delivered")?" · ✓✓":" · ✓"):"";bubble.addView(Ui.text(this,new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(m.optLong("ts")))+status+(m.optBoolean("edited")?" · معدّلة":""),10,Ui.C_MUTED));messages.addView(outer);if(!mine&&Gate.open){ThreadKit.note(this,m.optString("id"),"read");}if(!mine&&!m.optBoolean("unavailable")&&!m.optString("status").equals("read"))unread.add(m.optString("id"));}if(follow)bottom();if(Gate.open&&!unread.isEmpty())Api.job(()->{for(String id:unread)Api.request(this,"/rest/v1/yoyo_native_events?id=eq."+id,"PATCH",new JSONObject().put("delivered",true).put("seen",true),true);},e->{});}
+ void record(){if(!RealtimeService.activeCall.isEmpty()){Ui.toast(this,"أنهِ المكالمة قبل التسجيل");return;}if(player!=null){stopVoice();refresh();}if(recorder!=null){stopRecord(true);return;}if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=0){ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},8);return;}try{AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);am.setMode(AudioManager.MODE_NORMAL);if(Build.VERSION.SDK_INT>=31)am.clearCommunicationDevice();else am.setSpeakerphoneOn(false);voice=File.createTempFile("voice-",".m4a",getCacheDir());recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setAudioEncodingBitRate(48000);recorder.setAudioSamplingRate(44100);recorder.setOutputFile(voice.getAbsolutePath());recorder.prepare();recorder.start();recordAt=SystemClock.elapsedRealtime();recordInfo.setVisibility(View.VISIBLE);h.post(recordTick);mic.kind="send";mic.invalidate();mic.setAlpha(1f);}catch(Exception e){stopRecord(false);Ui.toast(this,"تعذر تشغيل الميكروفون");}}
+ final Runnable recordTick=new Runnable(){public void run(){if(recorder==null)return;long sec=(SystemClock.elapsedRealtime()-recordAt)/1000;recordInfo.setText("● "+sec+" ث  ·  "+(locked?"اضغط السهم للإرسال":"ارفع للتثبيت")+"   × إلغاء");if(sec>=45)stopRecord(true);else h.postDelayed(this,1000);}};
+ void stopRecord(boolean send){h.removeCallbacks(recordTick);if(recorder==null)return;long elapsed=SystemClock.elapsedRealtime()-recordAt;int seconds=(int)((elapsed+999)/1000);boolean requested=send;locked=false;try{recorder.stop();}catch(Exception e){send=false;}recorder.release();recorder=null;mic.kind="mic";mic.invalidate();mic.setAlpha(1f);recordInfo.setVisibility(View.GONE);File f=voice;if(requested&&(!send||elapsed<350))Ui.toast(this,"استمر بالضغط لتسجيل رسالة صوتية");if(send&&elapsed>=350)Api.job(()->{byte[] b;try(FileInputStream in=new FileInputStream(f);ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);b=out.toByteArray();}if(b.length>340000)throw new Exception("الفويس كبير؛ جرّب تسجيلًا أقصر");sendNow("","voice",android.util.Base64.encodeToString(b,2),seconds);f.delete();},e->{if(e!=null)Ui.toast(this,e);refresh();});else if(f!=null)f.delete();}
  boolean locked;
  float speed=1f;
  View speedButton(int col){
@@ -99,11 +104,11 @@ public class ChatActivity extends AppCompatActivity{
     String avatar=mine?Prefs.avatar(this):peer.optString("avatar");
     LinearLayout row=Ui.row(this);
     FrameLayout photo=Rose.portrait(this,avatar,48);photo.setContentDescription(sender);
-    row.addView(photo);
+    row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     boolean running=player!=null&&message.optString("id").equals(playing)&&(!prepared||player.isPlaying());
     Ui.Icon toggle=Ui.icon(this,running?"pause":"play",ink,46,()->play(message));
     toggle.setContentDescription((running?"إيقاف مؤقت":"تشغيل رسالة صوتية")+" · "+sender);
-    row.addView(toggle);
+    Rose.glass(toggle,false,24);row.addView(toggle);
     int width=Math.max(66,Math.min(124,getResources().getConfiguration().screenWidthDp-232));
     VoiceBars bars=new VoiceBars(this,ink);bars.setOnClickListener(v->play(message));
     row.addView(bars,new LinearLayout.LayoutParams(Ui.dp(this,width),Ui.dp(this,44)));

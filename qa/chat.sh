@@ -20,8 +20,6 @@ sleep 7
 adb exec-out screencap -p > pin.png
 adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez teststory true
 sleep 7
-adb shell screencap -p /sdcard/peer-story.png
-adb pull /sdcard/peer-story.png peer-story.png
-test -s peer-story.png
+sleep 1
 sleep 6
 adb logcat -d -s AndroidRuntime:E RoseVoice:I > runtime.txt

@@ -28,12 +28,12 @@ final class Delivery {
                     peer.put("status","read");
                     Moments.Viewer view=new Moments.Viewer(a,java.util.Collections.singletonList(peer),"نور",false);
                     view.open();
-                    if((view.dialog.getWindow().getAttributes().flags&android.view.WindowManager.LayoutParams.FLAG_SECURE)!=0)throw new AssertionError("screenshot blocked");
+                    if((view.dialog.getWindow().getAttributes().flags&android.view.WindowManager.LayoutParams.FLAG_SECURE)==0)throw new AssertionError("story not protected");
                     view.dialog.getWindow().getDecorView().postDelayed(()->{
                         try{
                             gone=true;StoryRemoval.reconcile(a);
                             if(db.exists(peer.optString("id"))||db.list(a,"peer","chat").isEmpty())throw new AssertionError("reconcile failed");
-                            Log.i("RoseVoice","Owner removal, peer denial, capture and reconciliation passed");
+                            Log.i("RoseVoice","Owner removal, peer denial, protection and reconciliation passed");
                         }catch(Exception ex){throw new AssertionError(ex);}
                     },6000);
                 }catch(Exception ex){throw new AssertionError(ex);}

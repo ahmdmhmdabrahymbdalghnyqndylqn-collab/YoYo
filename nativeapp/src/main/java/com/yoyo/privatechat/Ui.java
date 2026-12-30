@@ -1,7 +1,7 @@
 package com.yoyo.privatechat;
 import android.app.Activity;import android.content.Context;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.view.*;import android.widget.*;import androidx.core.view.*;
 public final class Ui{
- public static final int C_ACCENT=Color.rgb(119,15,49),C_TEXT=Color.rgb(65,17,36),C_MUTED=Color.rgb(100,51,71),C_BG=Color.rgb(253,219,228),C_SOFT=Color.rgb(251,237,241),C_LINE=Color.rgb(241,232,236);
+ public static final int C_ACCENT=Color.rgb(101,49,128),C_TEXT=Color.rgb(66,23,71),C_MUTED=Color.rgb(94,63,109),C_BG=Color.rgb(247,238,252),C_SOFT=Color.rgb(245,237,253),C_LINE=Color.rgb(241,232,236);
  public static int dp(Context c,int n){return (int)(n*c.getResources().getDisplayMetrics().density+.5f);}public static TextView text(Context c,String s,float z,int co){TextView t=new TextView(c);t.setText(s);t.setTextSize(z);t.setTextColor(co);t.setTypeface(android.graphics.Typeface.create("sans",android.graphics.Typeface.NORMAL));return t;}public static TextView bold(Context c,String s,float z,int co){TextView t=text(c,s,z,co);t.setTypeface(t.getTypeface(),Typeface.BOLD);return t;}
  public static void round(View v,int color,int radius){if(color==C_ACCENT||color==C_SOFT||color==Color.WHITE){Rose.glass(v,color==C_ACCENT,radius);return;}GradientDrawable d=new GradientDrawable();boolean dark=color==C_ACCENT;
  d.setColors(dark?new int[]{0xffb34462,0xff720d30,0xff540b25}:color==Color.WHITE||color==C_SOFT?new int[]{0xeaffffff,0x88ffdfeb,0xbafff1f5}:new int[]{color,color});

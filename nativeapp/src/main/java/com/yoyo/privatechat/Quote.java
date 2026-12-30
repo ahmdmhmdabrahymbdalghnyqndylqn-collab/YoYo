@@ -13,7 +13,7 @@ final class Quote {
     Quote(String id,String from,String text){this.id=id;this.from=from;this.text=text;}
     static Quote of(JSONObject m){
         String value=m.optString("media").equals("image")?"صورة":m.optString("media").equals("voice")?"رسالة صوتية":m.optString("text");
-        if(value.length()>240)value=value.substring(0,value.offsetByCodePoints(0,Math.min(200,value.codePointCount(0,value.length()))))+"…";
+        if(value.length()>8000)value=value.substring(0,value.offsetByCodePoints(0,Math.min(200,value.codePointCount(0,value.length()))))+"…";
         return new Quote(m.optString("id"),m.optString("from"),value);
     }
     static void choose(ChatActivity a,JSONObject message){
@@ -26,7 +26,7 @@ final class Quote {
         boolean self=Prefs.phone(a).equals(from);
         int accent=self?0xffa5335a:0xff763d79;
         LinearLayout box=row(a);box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        GradientDrawable shape=new GradientDrawable();shape.setColor(editing?0xd9fff7fa:dark?0xeaffeff4:0xafffd9e5);
+        GradientDrawable shape=new GradientDrawable();shape.setColor(editing?0xd9fff7fa:dark?0xeaffeff4:0xaff5eaff);
         shape.setCornerRadius(dp(a,15));box.setBackground(shape);pad(box,9,6,10,6);
         View line=new View(a);line.setBackgroundColor(accent);
         box.addView(line,new LinearLayout.LayoutParams(dp(a,4),dp(a,40)));
@@ -34,7 +34,7 @@ final class Quote {
         TextView sender=bold(a,from.isEmpty()?"رد":self?"أنت":a.name,14,accent);
         TextView excerpt=Ui.text(a,text,14,C_TEXT);
         for(TextView t:new TextView[]{sender,excerpt}){
-            t.setMaxLines(1);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setGravity(Gravity.RIGHT);
+            if(editing)t.setMaxLines(3);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setGravity(Gravity.RIGHT);
             label.addView(t);
         }
         box.addView(label,new LinearLayout.LayoutParams(editing?0:dp(a,Math.min(202,a.getResources().getConfiguration().screenWidthDp-140)),-2,editing?1:0));

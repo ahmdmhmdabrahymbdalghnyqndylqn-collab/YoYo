@@ -131,8 +131,8 @@ final class Moments {
         Viewer(MainActivity a,List<JSONObject> data,String name,boolean mine){
             host=a;items=data;title=name;own=mine;
             dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-            if(own)dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            else dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         boolean deleting;
         void confirmDelete(JSONObject item){
@@ -170,16 +170,16 @@ final class Moments {
             show();
             if(index>=items.size())return;
             dialog.show();
-            if(!own){
-                host.peerViewer=this;
-                // Hide the entire underlying page before making the opaque story capturable.
-                View page=host.findViewById(android.R.id.content);
-                page.setVisibility(View.INVISIBLE);
-                page.postOnAnimation(()->page.postOnAnimation(()->{
-                    if(host.peerViewer==this&&Gate.open&&dialog.isShowing()&&!host.isFinishing())
-                        host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                }));
-            }
+            host.peerViewer=this;
+        }
+        void reply(JSONObject item,String text){
+            if(text.trim().isEmpty())return;
+            try{
+                ThreadKit.queue(host,Api.base(host,item.getString("from"),"chat")
+                    .put("text",text.trim()).put("replyId",item.getString("id"))
+                    .put("replyFrom",item.getString("from")).put("reply","لحظاتنا · "+Quote.of(item).text));
+                toast(host,"تمت الإضافة للمحادثة");dialog.dismiss();
+            }catch(Exception e){toast(host,"تعذر الإرسال");}
         }
         void show(){
             stopSong();
@@ -187,8 +187,8 @@ final class Moments {
             while(index<items.size()&&items.get(index).optLong("expires")<=ServerTime.now())index++;
             if(index>=items.size()){dialog.dismiss();return;}
             JSONObject item=items.get(index);
-            LinearLayout root=col(host);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);pad(root,16,36,16,30);
-            root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xffae5771,0xff671d3e,0xff300f22}));
+            LinearLayout root=col(host);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);pad(root,12,26,12,14);
+            root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xffc5a1dd,0xff886393,0xff412847}));
             LinearLayout bars=row(host);root.addView(bars);space(root,14);
             ProgressBar current=null;
             for(int j=0;j<items.size();j++){
@@ -205,14 +205,41 @@ final class Moments {
                 header.addView(remove,new LinearLayout.LayoutParams(dp(host,76),dp(host,46)));
             }
             header.addView(icon(host,"back",Color.WHITE,48,dialog::dismiss));root.addView(header);
-            FrameLayout stage=new FrameLayout(host);content(host,stage,item,25);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
-            LinearLayout actions=row(host);root.addView(actions);
-            for(int i=0;i<3;i++){
-                int k=i;TextView b=bold(host,new String[]{"السابق","إيقاف مؤقت","التالي"}[i],15,Color.WHITE);
-                b.setGravity(Gravity.CENTER);actions.addView(b,new LinearLayout.LayoutParams(0,dp(host,52),1));
-                b.setOnClickListener(v->{if(k==1){paused=!paused;b.setText(paused?"متابعة":"إيقاف مؤقت");}else{index=Math.max(0,index+(k==0?-1:1));show();}});
+            FrameLayout stage=new FrameLayout(host);content(host,stage,item,25);FrameLayout full=new FrameLayout(host);full.addView(stage);
+            if(stage.getChildAt(0) instanceof ImageView){
+                ImageView image=(ImageView)stage.getChildAt(0);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                image.setOnClickListener(v->image.setScaleType(image.getScaleType()==ImageView.ScaleType.CENTER_CROP?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP));
             }
-            dialog.setContentView(root);
+            header.setBackgroundColor(0x44322138);
+            full.addView(root,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+            LinearLayout actions=row(host);Rose.glass(actions,false,30);pad(actions,8,4,8,4);
+            FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);int gap=dp(host,14);ap.setMargins(gap,0,gap,gap);full.addView(actions,ap);
+            if(!own){
+                EditText comment=input(host,"اكتب تعليقًا…",false);comment.setBackground(null);comment.setSingleLine(true);
+                comment.setOnFocusChangeListener((v,f)->paused=f);
+                TextView heart=bold(host,"💗",25,C_TEXT);pad(heart,9,6,9,6);heart.setOnClickListener(v->reply(item,"❤️"));
+                actions.addView(heart);actions.addView(comment,new LinearLayout.LayoutParams(0,dp(host,48),1));
+                actions.addView(icon(host,"send",C_TEXT,48,()->reply(item,comment.getText().toString())));
+            }else actions.addView(bold(host,"لحظاتي",18,C_TEXT));
+            full.setFocusableInTouchMode(true);full.requestFocus();
+            stage.setOnTouchListener(null);
+            View target=stage.getChildAt(0);
+            target.setOnTouchListener(new View.OnTouchListener(){
+                long down;
+                public boolean onTouch(View v,MotionEvent e){
+                    if(e.getActionMasked()==0){down=SystemClock.uptimeMillis();paused=true;}
+                    if(e.getActionMasked()==1||e.getActionMasked()==3){
+                        paused=false;
+                        if(e.getActionMasked()==1&&SystemClock.uptimeMillis()-down<300){
+                            if(e.getX()<v.getWidth()*.35){index++;show();}
+                            else if(e.getX()>v.getWidth()*.65){index=Math.max(0,index-1);show();}
+                            else v.performClick();
+                        }
+                    }
+                    return !(v instanceof ScrollView);
+                }
+            });
+            dialog.setContentView(full);
             if(!own&&!item.optString("status").equals("read"))Api.job(()->Api.request(host,"/rest/v1/yoyo_native_events?id=eq."+item.getString("id"),"PATCH",new JSONObject().put("seen",true).put("delivered",true),true),e->{});
             if(!item.optString("music").isEmpty()&&RealtimeService.activeCall.isEmpty()){
                 try{song=StoryAudio.prepare(host,item.getString("music"));song.start();}catch(Exception ex){toast(host,"تعذر تشغيل الأغنية");}

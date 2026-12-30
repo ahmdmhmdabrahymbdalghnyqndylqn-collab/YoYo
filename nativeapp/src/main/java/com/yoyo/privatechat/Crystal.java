@@ -16,11 +16,11 @@ final class Crystal extends Drawable {
         frame.set(rect);frame.inset(width*.5f,width*.5f);
         if(rect.isEmpty())return;
         fill.setShader(new LinearGradient(0,0,rect.width()*.32f,rect.height(),
-           deep?new int[]{0xffc5748b,0xff9a3e60,0xff6c1c3b,0xff53122c,0xffa24561}
-               :new int[]{0xe6ffffff,0x84fff6f9,0x59fff8fa,0x75ffe8f1,0xaffffafa},
+           deep?new int[]{0xffc79ce0,0xff976bb8,0xff774897,0xff663580,0xffba8ad5}
+               :new int[]{0xe6ffffff,0x84fff6f9,0x59fff8fa,0x75ece0ff,0xaffffafa},
            new float[]{0,.12f,.48f,.91f,1},Shader.TileMode.CLAMP));
         rim.setShader(new LinearGradient(0,0,rect.width(),rect.height(),
-          new int[]{0xffffffff,0x55ffffff,0xffffffff,0x6effb7c4,0xfaffffff,0x77fff5ef,0xffffffff},
+          new int[]{0xffffffff,0x55ffffff,0xffffffff,0x6ed0b7ef,0xfaffffff,0x77fff5ef,0xffffffff},
           new float[]{0,.19f,.3f,.56f,.79f,.92f,1},Shader.TileMode.CLAMP));
     }
     @Override public void draw(Canvas canvas){

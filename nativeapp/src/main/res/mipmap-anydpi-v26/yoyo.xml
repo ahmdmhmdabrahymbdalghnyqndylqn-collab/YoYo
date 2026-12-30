@@ -1,4 +1,4 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/rose_logo"/>
-    <foreground android:drawable="@drawable/shine"/>
+    <background android:drawable="@drawable/garden"/>
+    <foreground><inset android:drawable="@drawable/rose_logo" android:inset="21dp"/></foreground>
 </adaptive-icon>
