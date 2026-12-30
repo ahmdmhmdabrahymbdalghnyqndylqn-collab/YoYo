@@ -7,6 +7,7 @@ import java.time.*;
 import org.json.*;
 
 final class Delivery {
+    static boolean gone;
     static void story(MainActivity a){
         try{
             Gate.open=true;
@@ -30,7 +31,7 @@ final class Delivery {
                     if((view.dialog.getWindow().getAttributes().flags&android.view.WindowManager.LayoutParams.FLAG_SECURE)!=0)throw new AssertionError("screenshot blocked");
                     view.dialog.getWindow().getDecorView().postDelayed(()->{
                         try{
-                            StoryRemoval.reconcile(a);
+                            gone=true;StoryRemoval.reconcile(a);
                             if(db.exists(peer.optString("id"))||db.list(a,"peer","chat").isEmpty())throw new AssertionError("reconcile failed");
                             Log.i("RoseVoice","Owner removal, peer denial, capture and reconciliation passed");
                         }catch(Exception ex){throw new AssertionError(ex);}
@@ -41,6 +42,11 @@ final class Delivery {
     }
     static Activity app;static int acknowledgements;
     static String offline(String method,String path,Object body){
+        if(!gone&&path.contains("kind=eq.story&id=in.(")){
+            JSONArray rows=new JSONArray();
+            for(String id:EventStore.get(app).storyIds(Prefs.phone(app)))rows.put(new JSONObject(java.util.Collections.singletonMap("id",id)));
+            return rows.toString();
+        }
         if("PATCH".equals(method)&&path.contains("yoyo_native_events")&&((JSONObject)body).optBoolean("delivered"))acknowledgements++;
         if(path.contains("yoyo_native_profiles"))return Prefs.get(app,"contacts");
         return "[]";
