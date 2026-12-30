@@ -1,7 +1,7 @@
 name: Render Arabic screens
 on:
   push:
-    branches: [rose-visual-qa]
+    branches: [rose-visual-qa, rose-android]
 permissions:
   contents: write
 jobs:

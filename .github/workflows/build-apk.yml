@@ -6,7 +6,7 @@ on:
     branches: [ rose-android ]
 
 concurrency:
-  group: yoyo-rose-build
+  group: yoyo-rose-build-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -31,6 +31,7 @@ jobs:
         run: |
           gh release create "stage-$GITHUB_RUN_ID" nativeapp/build/outputs/apk/release/nativeapp-release-unsigned.apk --draft --target "$GITHUB_SHA" --title "Private staging $GITHUB_RUN_ID" --notes "Unsigned Android build for offline signing."
   preview:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
