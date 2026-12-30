@@ -52,7 +52,11 @@ jobs:
           sed -i 's/super.onCreate(b);UpdateManager.check(this);/super.onCreate(b);if(getIntent().getBooleanExtra("fixture",false)){Preview.open(this);finish();return;}/' "$dir/MainActivity.java"
           sed -i 's/super.onResume();RealtimeService.openChat/super.onResume();if(BuildConfig.DEBUG)return;RealtimeService.openChat/;s/unregisterReceiver(receiver);/if(!BuildConfig.DEBUG)unregisterReceiver(receiver);/' "$dir/ChatActivity.java"
           sed -i 's/finish();return;}build();/finish();return;}build();h.postDelayed(()->Preview.verifyVoice(this),3200);/' "$dir/ChatActivity.java"
-          cp qa/Delivery.java "$dir/Delivery.java"
+          cp qa/Delivery.java qa/Interaction.java qa/Duration.java "$dir/"
+          sed -i 's/if(getIntent().getBooleanExtra("fixture",false))/if(getIntent().getBooleanExtra("duration",false)){Duration.begin(this);finish();return;}if(getIntent().getBooleanExtra("fixture",false))/' "$dir/MainActivity.java"
+          sed -i 's/void send(String kind,JSONObject parts)throws Exception{/void send(String kind,JSONObject parts)throws Exception{if(BuildConfig.DEBUG){Duration.receive(this,kind,parts);return;}/' "$dir/CallActivity.java"
+          sed -i 's/void connect(){/void connect(){if(BuildConfig.DEBUG)return;/' "$dir/RealtimeService.java"
+          sed -i 's/h.postDelayed(()->Preview.verifyVoice(this),3200);/h.postDelayed(()->Preview.verifyVoice(this),3200);h.postDelayed(()->Interaction.test(this),12500);/' "$dir/ChatActivity.java"
           sed -i 's/private static final String ALIAS/static String ALIAS/' "$dir/CryptoBox.java"
           sed -i 's/if(auth)refresh(c);Request.Builder/if(BuildConfig.DEBUG)return Delivery.offline(method,path,body);if(auth)refresh(c);Request.Builder/' "$dir/Api.java"
           cat > "$dir/Preview.java" <<'JAVA'
@@ -116,6 +120,9 @@ jobs:
             adb shell settings put system font_scale 1.0
             adb install nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
             adb shell pm grant com.yoyo.rose android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.yoyo.rose android.permission.RECORD_AUDIO
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            adb shell settings put system screen_off_timeout 600000
             adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
             sleep 6
             adb exec-out screencap -p > welcome.png
@@ -126,12 +133,20 @@ jobs:
             adb shell input swipe 540 570 540 1720 600
             sleep 1
             adb exec-out screencap -p > photo.png
+            sleep 5
+            adb exec-out screencap -p > typing.png
+            sleep 10
             adb shell input keyevent 3
             sleep 2
             adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
             sleep 7
             adb exec-out screencap -p > pin.png
-            echo "Android test" > runtime.txt
+            adb logcat -d -s AndroidRuntime:E RoseVoice:I > runtime.txt
+            adb shell am force-stop com.yoyo.rose
+            adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez duration true
+            sleep 208
+            adb exec-out screencap -p > duration.png
+            adb logcat -d -s AndroidRuntime:E Duration:I | tail -50 >> runtime.txt
             adb logcat -d -s AndroidRuntime:E RoseVoice:I | tail -40 >> runtime.txt
       - name: Collect device screenshots
         if: always()
@@ -141,7 +156,10 @@ jobs:
           ls -lh
           if ! test -s chat.png; then echo "::error::Failed before chat screenshot"; fi
           test -s welcome.png && test -s chat.png && test -s pin.png || exit 1
-          gh release create "preview-$GITHUB_RUN_ID" chat.png photo.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
+          gh release create "preview-$GITHUB_RUN_ID" chat.png photo.png pin.png welcome.png typing.png duration.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
+          grep -q "PASS connected" runtime.txt
+          grep -q "IME and quote passed" runtime.txt
+          grep -q "Hold, lock, release and send passed" runtime.txt
           grep -q "Encrypted peer" runtime.txt
           grep -q 'Playback, pause and resume passed' runtime.txt
           if grep -q 'FATAL EXCEPTION'  runtime.txt; then exit 1; fi

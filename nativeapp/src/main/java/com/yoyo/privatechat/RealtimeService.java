@@ -46,6 +46,19 @@ public class RealtimeService extends Service{
    manager.notify(9001,n);
  }
  Api.job(()->Api.send(c,Api.base(c,p.optString("from"),"call_ringing").put("callId",call)),e->{});}
- public int onStartCommand(Intent i,int f,int start){if(Prefs.hasProfile(this)&&(!connected||ws==null))h.post(this::connect);if(i!=null&&"idle".equals(i.getAction()))state(connected);if(i!=null&&"reject".equals(i.getAction())){String peer=i.getStringExtra("peer"),id=i.getStringExtra("callId");cancelIncoming(this,id);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(9001);Api.job(()->Api.send(this,Api.base(this,peer,"call_hangup").put("callId",id)),e->{});}if(i!=null&&"microphone".equals(i.getAction()))((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(10,notice("اضغط للعودة إلى المكالمة"));if(i!=null&&"microphone".equals(i.getAction())&&Build.VERSION.SDK_INT>=34)try{startForeground(10,notice("مكالمة يويو قيد الاستخدام"),ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING|ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);}catch(Exception ignored){}return START_STICKY;}
- public void onDestroy(){stopping=true;connected=false;h.removeCallbacksAndMessages(null);if(ws!=null)ws.cancel();super.onDestroy();}public IBinder onBind(Intent i){return null;}public static void start(Context c){try{ContextCompat.startForegroundService(c,new Intent(c,RealtimeService.class));}catch(Exception ignored){try{c.startService(new Intent(c,RealtimeService.class));}catch(Exception ignored2){}}}
+ PowerManager.WakeLock callLock;
+ void releaseLock(){
+   if(callLock!=null&&callLock.isHeld())callLock.release();
+   callLock=null;
+ }
+ public int onStartCommand(Intent i,int f,int start){if(Prefs.hasProfile(this)&&(!connected||ws==null))h.post(this::connect);if(i!=null&&"idle".equals(i.getAction())){
+    releaseLock();
+    if(Build.VERSION.SDK_INT>=34)startForeground(10,notice("اتصال يويو"),ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING);
+    state(connected);
+ }
+ if(i!=null&&"microphone".equals(i.getAction())&&!activeCall.isEmpty()){
+    if(callLock==null)callLock=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"YOYO:activeCall");
+    callLock.setReferenceCounted(false);callLock.acquire(6L*60*60*1000);
+ }if(i!=null&&"reject".equals(i.getAction())){String peer=i.getStringExtra("peer"),id=i.getStringExtra("callId");cancelIncoming(this,id);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(9001);Api.job(()->Api.send(this,Api.base(this,peer,"call_hangup").put("callId",id)),e->{});}if(i!=null&&"microphone".equals(i.getAction()))((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(10,notice("اضغط للعودة إلى المكالمة"));if(i!=null&&"microphone".equals(i.getAction())&&Build.VERSION.SDK_INT>=34)try{startForeground(10,notice("مكالمة يويو قيد الاستخدام"),ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING|ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);}catch(Exception ignored){}return START_STICKY;}
+ public void onDestroy(){releaseLock();stopping=true;connected=false;h.removeCallbacksAndMessages(null);if(ws!=null)ws.cancel();super.onDestroy();}public IBinder onBind(Intent i){return null;}public static void start(Context c){try{ContextCompat.startForegroundService(c,new Intent(c,RealtimeService.class));}catch(Exception ignored){try{c.startService(new Intent(c,RealtimeService.class));}catch(Exception ignored2){}}}
 }

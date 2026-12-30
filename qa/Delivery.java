@@ -7,13 +7,14 @@ import java.time.*;
 import org.json.*;
 
 final class Delivery {
-    static int acknowledgements;
+    static Activity app;static int acknowledgements;
     static String offline(String method,String path,Object body){
         if("PATCH".equals(method)&&path.contains("yoyo_native_events")&&((JSONObject)body).optBoolean("delivered"))acknowledgements++;
+        if(path.contains("yoyo_native_profiles"))return Prefs.get(app,"contacts");
         return "[]";
     }
     static void exercise(Activity a)throws Exception{
-        String alice=CryptoBox.publicKey();
+        app=a;String alice=CryptoBox.publicKey();
         CryptoBox.ALIAS="qa-peer";
         String bob=CryptoBox.publicKey();
         if(bob.equals(alice))throw new AssertionError("key separation");

@@ -1,0 +1,95 @@
+package com.yoyo.privatechat;
+import org.webrtc.*;
+import org.json.JSONObject;
+import android.util.Log;
+import android.app.Activity;
+import android.content.Intent;
+import java.util.*;
+
+final class Duration {
+    static PeerConnection other;
+    static CallActivity host;
+    static final List<IceCandidate> early=new ArrayList<>();
+    static boolean ready;
+    static boolean restarted;
+    static void begin(Activity a){
+        Prefs.put(a,"refresh","simulation");Prefs.put(a,"id","self");Gate.open=true;
+        a.startActivity(new Intent(a,CallActivity.class).putExtra("mode","outgoing").putExtra("name","اختبار محلي").putExtra("phone","peer"));
+    }
+    static void incoming(JSONObject data,String type){
+        host.h.post(()->{
+            try{
+                data.put("type",type).put("from","peer").put("callId",host.callId).put("id",UUID.randomUUID().toString());
+                host.handle(data.toString());
+            }catch(Exception e){throw new AssertionError(e);}
+        });
+    }
+    static class Observer implements SdpObserver{
+        public void onCreateSuccess(SessionDescription s){}
+        public void onSetSuccess(){}
+        public void onSetFailure(String issue){Log.e("Duration",issue);}
+        public void onCreateFailure(String issue){Log.e("Duration",issue);}
+    }
+    static void receive(CallActivity a,String kind,JSONObject parts){
+        host=a;a.h.post(()->{
+        try{
+            if(kind.equals("ice")){
+                IceCandidate candidate=new IceCandidate(parts.optString("mid"),parts.optInt("mline"),parts.getString("candidate"));
+                if(ready)other.addIceCandidate(candidate);else early.add(candidate);return;
+            }
+            if(!kind.equals("call_offer"))return;
+            if(other==null){
+                PeerConnection.RTCConfiguration cfg=new PeerConnection.RTCConfiguration(Collections.emptyList());
+                cfg.sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN;
+                other=a.factory.createPeerConnection(cfg,new PeerConnection.Observer(){
+                    public void onIceCandidate(IceCandidate i){
+                        try{incoming(new JSONObject().put("mid",i.sdpMid).put("mline",i.sdpMLineIndex).put("candidate",i.sdp),"ice");}
+                        catch(Exception e){throw new AssertionError(e);}
+                    }
+                    public void onIceConnectionChange(PeerConnection.IceConnectionState s){Log.i("Duration","peer "+s);}
+                    public void onIceCandidatesRemoved(IceCandidate[] i){}
+                    public void onIceGatheringChange(PeerConnection.IceGatheringState s){}
+                    public void onIceConnectionReceivingChange(boolean b){}
+                    public void onSignalingChange(PeerConnection.SignalingState s){}
+                    public void onAddStream(MediaStream s){}
+                    public void onRemoveStream(MediaStream s){}
+                    public void onDataChannel(DataChannel dc){}
+                    public void onRenegotiationNeeded(){}
+                    public void onAddTrack(RtpReceiver r,MediaStream[] s){}
+                });
+                other.addTrack(a.factory.createAudioTrack("test_audio",a.src),Collections.singletonList("reply-audio"));
+                a.h.postDelayed(()->{
+                    if(a.connected&&!a.ended){a.lastRestart=0;a.restartPath();}
+                },45000);
+                a.h.postDelayed(()->{
+                    if(!a.ended&&a.connected&&restarted&&a.pc.connectionState()==PeerConnection.PeerConnectionState.CONNECTED){
+                        long seconds=(android.os.SystemClock.elapsedRealtime()-a.connectedAt)/1000;
+                        if(seconds>180)Log.i("Duration","PASS connected after "+seconds+" seconds including ICE restart");
+                    }
+                    a.pc.getStats(stats->{
+                        for(RTCStats stat:stats.getStatsMap().values())if(stat.getType().equals("inbound-rtp"))
+                            Log.i("Duration","Inbound packets "+stat.getMembers().get("packetsReceived"));
+                    });
+                },200000);
+            }
+            ready=false;
+            other.setRemoteDescription(new Observer(){
+                public void onSetSuccess(){
+                    a.h.post(()->{ready=true;for(IceCandidate ice:early)other.addIceCandidate(ice);early.clear();});
+                    other.createAnswer(new Observer(){
+                        public void onCreateSuccess(SessionDescription answer){
+                            other.setLocalDescription(new Observer(){
+                                public void onSetSuccess(){
+                                    try{if(parts.optBoolean("restart"))restarted=true;
+                                        incoming(new JSONObject().put("sdp",answer.description),"call_answer");}
+                                    catch(Exception e){throw new AssertionError(e);}
+                                }
+                            },answer);
+                        }
+                    },new MediaConstraints());
+                }
+            },new SessionDescription(SessionDescription.Type.OFFER,parts.getString("sdp")));
+        }catch(Exception e){throw new AssertionError(e);}
+        });
+    }
+}
