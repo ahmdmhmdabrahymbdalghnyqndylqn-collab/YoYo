@@ -10,7 +10,16 @@ public class RealtimeService extends Service{
     signals.remove(cid);
  }
  static final Set<String>offers=Collections.synchronizedSet(new HashSet<>());static final Map<String,List<String>>signals=new java.util.concurrent.ConcurrentHashMap<>();Handler h=new Handler(Looper.getMainLooper());WebSocket ws;boolean stopping=false;int ref=1,ticks=0;
- public void onCreate(){super.onCreate();channels(this);Notification n=notice("جاري الاتصال…");if(Build.VERSION.SDK_INT>=29)startForeground(10,n,Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING:0);else startForeground(10,n);connect();h.postDelayed(pulse,25000);h.postDelayed(fallbackSync,2500);}
+ static RealtimeService live;
+ void projection(boolean on){
+   if(Build.VERSION.SDK_INT>=29){
+     int mask=Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING:0;
+     if(Build.VERSION.SDK_INT>=30)mask|=ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+     if(on)mask|=ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+     startForeground(10,notice("YOYO"),mask);
+   }
+ }
+ public void onCreate(){super.onCreate();live=this;channels(this);Notification n=notice("جاري الاتصال…");if(Build.VERSION.SDK_INT>=29)startForeground(10,n,Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING:0);else startForeground(10,n);connect();h.postDelayed(pulse,25000);h.postDelayed(fallbackSync,2500);}
  Notification notice(String s){PendingIntent p=PendingIntent.getActivity(this,activeCall.isEmpty()?1:11,activeCall.isEmpty()?new Intent(this,MainActivity.class):LiveCall.intent(this),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);NotificationCompat.Builder builder=new NotificationCompat.Builder(this,"yoyo_connection_v2").setSmallIcon(R.drawable.ic_heart).setContentTitle("يويو").setContentText(activeCall.isEmpty()?s:"اضغط للعودة إلى المكالمة").setOngoing(true).setContentIntent(p).setSilent(true);
  if(!activeCall.isEmpty())builder.addAction(0,"إنهاء المكالمة",PendingIntent.getService(this,12,new Intent(this,RealtimeService.class).setAction("end").putExtra("id",activeCall),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
  return builder.build();}
@@ -71,5 +80,5 @@ public class RealtimeService extends Service{
         else startForeground(10,n);
     }catch(RuntimeException e){Ui.toast(this,"تعذر تشغيل الميكروفون بالخلفية، أبقِ التطبيق مفتوحًا");}
  }return START_STICKY;}
- public void onDestroy(){releaseLock();stopping=true;connected=false;h.removeCallbacksAndMessages(null);if(ws!=null)ws.cancel();super.onDestroy();}public IBinder onBind(Intent i){return null;}public static void start(Context c){try{ContextCompat.startForegroundService(c,new Intent(c,RealtimeService.class));}catch(Exception ignored){try{c.startService(new Intent(c,RealtimeService.class));}catch(Exception ignored2){}}}
+ public void onDestroy(){live=null;releaseLock();stopping=true;connected=false;h.removeCallbacksAndMessages(null);if(ws!=null)ws.cancel();super.onDestroy();}public IBinder onBind(Intent i){return null;}public static void start(Context c){try{ContextCompat.startForegroundService(c,new Intent(c,RealtimeService.class));}catch(Exception ignored){try{c.startService(new Intent(c,RealtimeService.class));}catch(Exception ignored2){}}}
 }

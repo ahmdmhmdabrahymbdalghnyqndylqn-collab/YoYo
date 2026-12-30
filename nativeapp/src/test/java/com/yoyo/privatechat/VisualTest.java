@@ -35,6 +35,7 @@ public class VisualTest {
     @Test public void screens()throws Exception{
         MainActivity a=Robolectric.buildActivity(MainActivity.class).create().get();
         capture(a.findViewById(android.R.id.content),"entry");
+        Bloom bloom=new Bloom(a);bloom.t=3.2f;capture(bloom,"love");
         Prefs.put(a,"id","self");Prefs.put(a,"name","ورد");
         Prefs.put(a,"contacts",new JSONArray().put(new JSONObject().put("name","نور").put("id","peer")).toString());
         String[] texts={"مساء الورد","كيف كان يومك؟","صار أحلى لما حكينا","اشتقتلك"};

@@ -72,10 +72,15 @@ public final class Api{
  }
  if(!from.equals(p.getString("from"))||!id.equals(p.getString("id"))||!e.getString("recipient").equals(p.getString("to"))||!type.equals(p.getString("type")))throw new SecurityException("بيانات غير متطابقة");p.put("status",e.optBoolean("seen")?"read":e.optBoolean("delivered")?"delivered":"sent");p.put("ts",ServerTime.parse(e.getString("created_at")).toEpochMilli());if(type.equals("story"))p.put("expires",ServerTime.parse(e.getString("expires_at")).toEpochMilli());if(type.equals("chat")||type.equals("story")){boolean fresh=EventStore.get(c).save(c,p);
  if(!EventStore.get(c).exists(id))throw new java.io.IOException("Local write failed");
- if(!own&&fresh&&notify&&!e.optBoolean("seen")&&type.equals("chat"))try{RealtimeService.message(c,p);}catch(SecurityException denied){report(c,"notification",denied,id);}
+ if(!own&&type.equals("chat"))ThreadKit.note(c,id,"delivered");if(!own&&fresh&&notify&&!e.optBoolean("seen")&&type.equals("chat"))try{RealtimeService.message(c,p);}catch(SecurityException denied){report(c,"notification",denied,id);}
  if(fresh)changed(c);
  if(!own&&!e.optBoolean("delivered"))request(c,"/rest/v1/yoyo_native_events?id=eq."+id,"PATCH",new JSONObject().put("delivered",true),true);changed(c);}else if(!own&&ServerTime.now()-p.optLong("ts")<170000){if(!processedSignals.add(id))return;
  if(processedSignals.size()>1200)processedSignals.remove(processedSignals.iterator().next());
+ if(type.equals("call_ringing")&&p.has("recording")){
+ long stamp=p.optLong("ts");
+ if(stamp>=Prefs.sp(c).getLong("recorded"+from,0)){
+ Prefs.sp(c).edit().putLong("recorded"+from,stamp).putLong("recording"+from,p.optBoolean("recording")?System.currentTimeMillis()+Math.max(0,8500-(ServerTime.now()-stamp)):0).apply();changed(c);}
+ return;}
  String cid=p.optString("callId");if(!cid.isEmpty()){List<String> q=RealtimeService.signals.computeIfAbsent(cid,k->Collections.synchronizedList(new ArrayList<>()));if(q.size()<100)q.add(p.toString());}if(type.equals("call_hangup"))RealtimeService.cancelIncoming(c,cid);c.sendBroadcast(new Intent(RealtimeService.ACTION_EVENT).setPackage(c.getPackageName()).putExtra("json",p.toString()));if(type.equals("call_offer")&&!p.optBoolean("restart"))RealtimeService.incoming(c,p);}}
  static JSONObject decodeEvent(Context c,JSONObject e,String key,JSONObject signer)throws Exception{
   try{return CryptoBox.openWithHistory(c,e.getString("payload"),key,signer.optJSONArray("key_history"),e.getString("created_at"));}

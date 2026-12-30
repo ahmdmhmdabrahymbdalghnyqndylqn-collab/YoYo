@@ -1,7 +1,7 @@
 set -ex
 timeout 320 adb logcat -s Duration:I AndroidRuntime:E RoseVoice:I > trace.txt 2>&1 &
 adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
-sleep 6
+sleep 9
 adb exec-out screencap -p > welcome.png
 adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
 adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
@@ -21,5 +21,5 @@ adb exec-out screencap -p > pin.png
 adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez teststory true
 sleep 7
 sleep 1
-sleep 6
+sleep 9
 adb logcat -d -s AndroidRuntime:E RoseVoice:I > runtime.txt

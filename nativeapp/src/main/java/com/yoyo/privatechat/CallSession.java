@@ -2,7 +2,7 @@ package com.yoyo.privatechat;
 import android.Manifest;import android.app.NotificationManager;import android.content.*;import android.media.*;import android.os.*;import android.view.*;import android.widget.*;import android.graphics.Color;import androidx.appcompat.app.AppCompatActivity;import androidx.core.app.ActivityCompat;import androidx.core.content.ContextCompat;import org.json.*;import org.webrtc.*;import java.util.*;
 final class CallSession extends ContextWrapper {
  CallActivity screen;
- LinearLayout content;
+ View content;
  CallSession(CallActivity a){super(a.getApplicationContext());screen=a;}
  void runOnUiThread(Runnable task){h.post(()->{if(!ended)task.run();});}
  void finish(){if(screen!=null)screen.finish();}

@@ -27,7 +27,7 @@ final class Interaction {
             ||!"كيف حالك؟".equals(c.input.getText().toString()))throw new AssertionError("keyboard layout or input");
         Log.i("RoseVoice","IME and quote passed");
         c.h.postDelayed(()->{
-            c.clearQuote();c.input.setText("");
+            try{c.sendNow("رد تجريبي","","",0);c.refresh();boolean ok=false;for(JSONObject m:c.kit.list())if("رد تجريبي".equals(m.optString("text"))&&!m.optString("reply").isEmpty())ok=true;if(!ok)throw new AssertionError("quote not saved");Log.i("RoseVoice","Outbound quote passed");}catch(Exception e){throw new AssertionError(e);}c.clearQuote();c.input.setText("");
             ((android.view.inputmethod.InputMethodManager)c.getSystemService("input_method")).hideSoftInputFromWindow(c.input.getWindowToken(),0);
             c.h.postDelayed(()->record(c),900);
         },2600);

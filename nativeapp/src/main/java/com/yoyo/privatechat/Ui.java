@@ -21,6 +21,7 @@ public final class Ui{
   case "back":x.moveTo(9,5);x.lineTo(16,12);x.lineTo(9,19);canvas.drawPath(x,p);break;
   case "plus":canvas.drawLine(12,5,12,19,p);canvas.drawLine(5,12,19,12,p);break;
   case "mic":canvas.drawRoundRect(9,3,15,15,3,3,p);canvas.drawArc(6,8,18,19,0,180,false,p);canvas.drawLine(12,19,12,23,p);break;
+  case "refresh":canvas.drawArc(3,3,21,21,-48,290,false,p);canvas.drawLine(18,5,18,11,p);canvas.drawLine(18,5,12,5,p);break;
   case "send":x.moveTo(3,3);x.lineTo(22,12);x.lineTo(3,21);x.lineTo(7,12);x.close();canvas.drawPath(x,p);canvas.drawLine(7,12,17,12,p);break;
   case "speaker":x.moveTo(3,9);x.lineTo(8,9);x.lineTo(13,4);x.lineTo(13,20);x.lineTo(8,15);x.lineTo(3,15);x.close();canvas.drawPath(x,p);canvas.drawArc(9,5,22,19,-65,130,false,p);break;
   case "bluetooth":x.moveTo(7,6);x.lineTo(18,16);x.lineTo(12,22);x.lineTo(12,2);x.lineTo(18,8);x.lineTo(7,18);canvas.drawPath(x,p);break;

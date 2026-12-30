@@ -32,6 +32,10 @@ public class CallActivity extends AppCompatActivity {
         super.onRequestPermissionsResult(r,p,g);
         if(call!=null&&!call.ended&&call.screen==this)call.onRequestPermissionsResult(r,p,g);
     }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==491&&result==RESULT_OK&&data!=null&&call!=null&&!call.ended&&call.video!=null)call.video.share(data);
+    }
     @Override protected void onStop(){
         if(call!=null&&call.screen==this&&call.video!=null&&!call.video.closed&&!call.video.paused)call.video.toggle();
         super.onStop();

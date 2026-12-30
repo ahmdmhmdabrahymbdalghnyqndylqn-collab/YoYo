@@ -39,7 +39,7 @@ final class VideoSession {
         camera.initialize(helper,host,source.getCapturerObserver());
         local=factory.createVideoTrack("rose_video",source);local.addSink(preview);
         pc.addTrack(local,java.util.Collections.singletonList("yoyo-audio"));
-        camera.startCapture(1280,720,24);
+        camera.startCapture(1280,720,24);full();
     }
     void receive(VideoTrack track){
         if(closed)return;
@@ -52,18 +52,108 @@ final class VideoSession {
         });
     }
     void toggle(){
-        if(local==null)return;
+        if(local==null||share!=null)return;
         try{
             paused=!paused;
             local.setEnabled(!paused);
-            if(paused){camera.stopCapture();preview.clearImage();}
+            if(paused){if(large)swap();camera.stopCapture();preview.clearImage();}
             else camera.startCapture(1280,720,24);
             host.status.setText(paused?"الكاميرا متوقفة":"الكاميرا تعمل");
         }catch(Exception ex){host.hangup(true);}
     }
+    ScreenCapturerAndroid share;
+    SurfaceTextureHelper shareHelper;
+    boolean large;
+    LinearLayout dock;
+    TextView shareButton;
+    void request(){
+        if(share!=null){stopShare();return;}
+        if(host.screen==null)return;
+        android.media.projection.MediaProjectionManager m=host.getSystemService(android.media.projection.MediaProjectionManager.class);
+        host.screen.startActivityForResult(m.createScreenCaptureIntent(),491);
+    }
+    void share(android.content.Intent data){
+        if(closed||share!=null||host.screen==null||RealtimeService.live==null)return;
+        try{
+            RealtimeService.live.projection(true);
+            if(!paused)toggle();
+            if(closed)return;
+            shareHelper=SurfaceTextureHelper.create("Display",egl.getEglBaseContext());
+            share=new ScreenCapturerAndroid(data,new android.media.projection.MediaProjection.Callback(){
+                public void onStop(){host.runOnUiThread(()->stopShare());}
+            });
+            share.initialize(shareHelper,host,source.getCapturerObserver());
+            share.startCapture(720,1280,15);
+            local.setEnabled(true);preview.setMirror(false);shareButton.setText("إيقاف المشاركة");
+        }catch(Exception e){stopShare();Ui.toast(host,"تعذّرت مشاركة الشاشة");}
+    }
+    void stopShare(){
+        ScreenCapturerAndroid old=share;share=null;
+        if(old!=null){
+            local.setEnabled(false);
+            try{old.stopCapture();old.dispose();}catch(Exception ignored){}
+            preview.clearImage();preview.setMirror(true);
+        }
+        if(shareHelper!=null){shareHelper.dispose();shareHelper=null;}
+        if(shareButton!=null)shareButton.setText("مشاركة الشاشة");
+        if(RealtimeService.live!=null)try{RealtimeService.live.projection(false);}catch(Exception ignored){}
+    }
+    void swap(){
+        if(other==null||closed||share!=null)return;
+        local.removeSink(large?remote:preview);other.removeSink(large?preview:remote);
+        large=!large;
+        remote.setMirror(large);preview.setMirror(!large);
+        local.addSink(large?remote:preview);other.addSink(large?preview:remote);
+    }
+    void full(){
+        if(host.screen==null)return;
+        FrameLayout.LayoutParams pip=new FrameLayout.LayoutParams(Ui.dp(host,102),Ui.dp(host,144),Gravity.TOP|Gravity.RIGHT);
+        pip.setMargins(0,Ui.dp(host,22),Ui.dp(host,14),0);preview.setLayoutParams(pip);
+        remote.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
+        dock=Ui.col(host);Rose.glass(dock,false,30);Ui.pad(dock,6,5,6,6);
+        LinearLayout line=Ui.row(host);line.setGravity(Gravity.CENTER);
+        shareButton=Ui.bold(host,"مشاركة الشاشة",14,Ui.C_TEXT);shareButton.setGravity(Gravity.CENTER);
+        shareButton.setOnClickListener(v->request());Ui.pad(shareButton,4,10,4,10);dock.addView(shareButton);
+        dock.addView(line);
+        for(String k:new String[]{"mic","video","refresh","speaker","bluetooth","phone"}){
+            Ui.Icon b=Ui.icon(host,k,k.equals("phone")?android.graphics.Color.WHITE:Ui.C_TEXT,46,()->{
+                switch(k){
+                 case "mic":host.muted=!host.muted;host.localAudio.setEnabled(!host.muted);Ui.toast(host,host.muted?"تم الكتم":"الميكروفون يعمل");break;
+                 case "video":if(share!=null)stopShare();toggle();break;
+                 case "refresh":flip();break;
+                 case "speaker":host.sound.toggle();break;
+                 case "bluetooth":host.bluetooth();break;
+                 default:host.hangup(true);
+                }
+            });
+            b.setContentDescription(k);Ui.round(b,k.equals("phone")?0xffe42b49:Ui.C_SOFT,30);
+            if(k.equals("phone"))b.setRotation(135);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,Ui.dp(host,48),1);lp.setMargins(4,0,4,0);line.addView(b,lp);
+        }
+        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);int gap=Ui.dp(host,12);bp.setMargins(gap,0,gap,gap);stage.addView(dock,bp);
+        TextView mini=Ui.bold(host,"  ⌄  تصغير  ",16,Ui.C_TEXT);Rose.glass(mini,false,22);mini.setGravity(Gravity.CENTER);mini.setOnClickListener(v->host.minimize());
+        stage.addView(mini,new FrameLayout.LayoutParams(-2,Ui.dp(host,48),Gravity.TOP|Gravity.LEFT));
+        for(View target:new View[]{preview,remote}){
+            GestureDetector detector=new GestureDetector(host,new GestureDetector.SimpleOnGestureListener(){
+                public boolean onDown(MotionEvent e){return true;}
+                public boolean onDoubleTap(MotionEvent e){swap();return true;}
+                public boolean onSingleTapConfirmed(MotionEvent e){dock.setVisibility(dock.isShown()?View.GONE:View.VISIBLE);return true;}
+                public boolean onScroll(MotionEvent a,MotionEvent b,float dx,float dy){
+                    if(target==preview){
+                        preview.setX(Math.max(0,Math.min(stage.getWidth()-preview.getWidth(),preview.getX()-dx)));
+                        preview.setY(Math.max(0,Math.min(stage.getHeight()-preview.getHeight(),preview.getY()-dy)));
+                    }
+                    return true;
+                }
+            });
+            target.setOnTouchListener((v,e)->detector.onTouchEvent(e));
+        }
+        ((ViewGroup)stage.getParent()).removeView(stage);
+        host.content=stage;Ui.page(host.screen,stage);
+    }
     void close(){
         if(closed)return;
-        closed=true;
+        closed=true;if(share!=null)stopShare();
         if(other!=null)other.removeSink(remote);
         if(local!=null)local.removeSink(preview);
         if(camera!=null){try{camera.stopCapture();}catch(Exception ignored){}camera.dispose();}

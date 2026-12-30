@@ -158,7 +158,7 @@ final class Moments {
         void protectHost(){
             if(host.peerViewer!=this)return;
             host.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            host.findViewById(android.R.id.content).setVisibility(View.VISIBLE);
+
             host.peerViewer=null;
         }
         void open(){
@@ -170,7 +170,7 @@ final class Moments {
             show();
             if(index>=items.size())return;
             dialog.show();
-            host.peerViewer=this;
+            if(!own)host.peerViewer=this;
         }
         void reply(JSONObject item,String text){
             if(text.trim().isEmpty())return;
@@ -216,7 +216,7 @@ final class Moments {
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);int gap=dp(host,14);ap.setMargins(gap,0,gap,gap);full.addView(actions,ap);
             if(!own){
                 EditText comment=input(host,"اكتب تعليقًا…",false);comment.setBackground(null);comment.setSingleLine(true);
-                comment.setOnFocusChangeListener((v,f)->paused=f);
+                comment.setOnClickListener(v->paused=true);comment.setOnFocusChangeListener((v,f)->paused=f);
                 TextView heart=bold(host,"💗",25,C_TEXT);pad(heart,9,6,9,6);heart.setOnClickListener(v->reply(item,"❤️"));
                 actions.addView(heart);actions.addView(comment,new LinearLayout.LayoutParams(0,dp(host,48),1));
                 actions.addView(icon(host,"send",C_TEXT,48,()->reply(item,comment.getText().toString())));
