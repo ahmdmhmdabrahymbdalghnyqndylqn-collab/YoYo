@@ -4,14 +4,14 @@ final class EntryScreen {
  final MainActivity a; EditText mobile,name,password; TextView error,go,nameErrorLabel,passwordErrorLabel; boolean busy=false;String invitation=BuildConfig.OWNER_ENROLLMENT;
  EntryScreen(MainActivity activity){a=activity;}
  void show(){
-  ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);LinearLayout p=Ui.col(a);Ui.pad(p,28,24,28,24);scroll.addView(p);Ui.space(p,22);
-  LinearLayout mark=Ui.row(a);mark.setGravity(Gravity.CENTER);ImageView logoImage=new ImageView(a);logoImage.setImageResource(R.drawable.rose_logo);Ui.round(logoImage,Ui.C_SOFT,48);logoImage.setClipToOutline(true);mark.addView(logoImage,new LinearLayout.LayoutParams(Ui.dp(a,96),Ui.dp(a,96)));p.addView(mark);
-  TextView logo=Ui.bold(a,"YOYO",42,Ui.C_TEXT);logo.setGravity(Gravity.CENTER);logo.setLetterSpacing(.07f);p.addView(logo);
-  TextView tagline=Ui.text(a,"مسافة أقرب. حكاية إلنا.",16,Ui.C_MUTED);tagline.setGravity(Gravity.CENTER);p.addView(tagline);Ui.space(p,32);
-  p.addView(Ui.bold(a,"أهلاً فيك",30,Ui.C_TEXT));p.addView(Ui.text(a,"سجّل مرة واحدة، وبعدها افتح بالرمز.",17,Ui.C_MUTED));Ui.space(p,24);
+  ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);LinearLayout p=Ui.col(a);Ui.pad(p,28,24,28,24);scroll.addView(p);Ui.space(p,4);
+  LinearLayout mark=Ui.row(a);mark.setGravity(Gravity.CENTER);ImageView logoImage=new ImageView(a);logoImage.setImageResource(R.drawable.rose_logo);Ui.round(logoImage,Ui.C_SOFT,48);logoImage.setClipToOutline(true);mark.addView(logoImage,new LinearLayout.LayoutParams(Ui.dp(a,80),Ui.dp(a,80)));p.addView(mark);
+  TextView logo=Ui.bold(a,"يويو",34,Ui.C_TEXT);logo.setGravity(Gravity.CENTER);p.addView(logo);
+  TextView tagline=Ui.text(a,"مسافة أقرب. حكاية إلنا.",16,Ui.C_MUTED);tagline.setGravity(Gravity.CENTER);p.addView(tagline);Ui.space(p,16);
+  p.addView(Ui.bold(a,"أهلاً فيك",30,Ui.C_TEXT));p.addView(Ui.text(a,"سجّل مرة واحدة، وبعدها افتح بالرمز.",17,Ui.C_MUTED));Ui.space(p,16);
   p.addView(Ui.bold(a,"الاسم",16,Ui.C_TEXT));Ui.space(p,7);name=Ui.input(a,"اسمك الظاهر",false);name.setId(View.generateViewId());name.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_WORDS);name.setTypeface(Ui.text(a,"",16,Ui.C_TEXT).getTypeface());name.setImeOptions(EditorInfo.IME_ACTION_NEXT);name.setText(Prefs.get(a,"login_name"));p.addView(name,new LinearLayout.LayoutParams(-1,Ui.dp(a,56)));
   nameErrorLabel=fieldError(p);
-  p.addView(Ui.text(a,"رقم الهاتف مع مفتاح الدولة",12,Ui.C_MUTED));Ui.space(p,18);
+  p.addView(Ui.text(a,"رقم الهاتف مع مفتاح الدولة",16,Ui.C_MUTED));Ui.space(p,7);
   mobile=Ui.input(a,"+962…",false);mobile.setInputType(3);mobile.setLayoutDirection(0);p.addView(mobile);Ui.space(p,16);p.addView(Ui.bold(a,"رمز الفتح",16,Ui.C_TEXT));Ui.space(p,7);password=Ui.input(a,"٥ أرقام",true);password.setInputType(18);password.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(5)});password.setId(View.generateViewId());password.setImeOptions(EditorInfo.IME_ACTION_DONE);p.addView(password,new LinearLayout.LayoutParams(-1,Ui.dp(a,56)));
   passwordErrorLabel=fieldError(p);
   if(Build.VERSION.SDK_INT>=26){name.setAutofillHints(View.AUTOFILL_HINT_USERNAME);password.setAutofillHints(View.AUTOFILL_HINT_PASSWORD);}

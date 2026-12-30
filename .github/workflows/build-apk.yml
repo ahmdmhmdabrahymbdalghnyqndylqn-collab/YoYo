@@ -45,6 +45,7 @@ jobs:
       - name: Build isolated debug preview
         run: |
           sed -i 's/a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);/if(!BuildConfig.DEBUG)a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);/' nativeapp/src/main/java/com/yoyo/privatechat/Gate.java
+          trap 'echo "::error::Preview failed at line $LINENO: $BASH_COMMAND"' ERR
           dir=nativeapp/src/main/java/com/yoyo/privatechat
           sed -i 's/d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);//' "$dir/Gate.java"
           sed -i 's/super.onCreate(b);UpdateManager.check(this);/super.onCreate(b);if(getIntent().getBooleanExtra("fixture",false)){Preview.open(this);finish();return;}/' "$dir/MainActivity.java"
@@ -56,7 +57,7 @@ jobs:
               try{
                 Prefs.put(a,"refresh","fixture");Prefs.put(a,"id","self");Gate.open=true;
                 String[] texts={"مساء الورد","كيف كان يومك؟","صار أحلى لما حكينا","اشتقتلك"};
-                for(int i=0;i<4;i++)EventStore.get(a).save(a,new org.json.JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
+                for(int i=0;i<4;i++)EventStore.get(a).save(a,new org.json.JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("media",i==2?"voice":"").put("duration",7).put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
                 a.startActivity(new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور"));
               }catch(Exception e){throw new RuntimeException(e);}
             }
@@ -64,16 +65,19 @@ jobs:
           JAVA
           gradle :nativeapp:assembleDebug
           sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager 'system-images;android-34;google_apis;x86_64' 'emulator'
-          echo no | avdmanager create avd -n rose -k 'system-images;android-34;google_apis;x86_64'
+          avdmanager create avd -n rose -d pixel_6 --force -k 'system-images;android-34;google_apis;x86_64'
       - name: Verify launch on Android 14
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           "$ANDROID_HOME/emulator/emulator" -avd rose -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot >/tmp/avd.log 2>&1 &
-          adb wait-for-device
+          timeout 180 adb wait-for-device || { tail /tmp/avd.log; exit 1; }
           until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done
           adb shell input keyevent 82
+          adb shell settings put system font_scale 1.0
           adb install nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
           adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
           sleep 6
