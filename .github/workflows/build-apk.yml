@@ -57,7 +57,7 @@ jobs:
           sed -i 's/super.onResume();RealtimeService.openChat/super.onResume();if(BuildConfig.DEBUG)return;RealtimeService.openChat/;s/unregisterReceiver(receiver);/if(!BuildConfig.DEBUG)unregisterReceiver(receiver);/' "$dir/ChatActivity.java"
           sed -i 's/finish();return;}build();/finish();return;}build();h.postDelayed(()->Preview.verifyVoice(this),3200);/' "$dir/ChatActivity.java"
           cp qa/Delivery.java qa/Interaction.java qa/Duration.java "$dir/"
-          sed -i 's/if(getIntent().getBooleanExtra("fixture",false))/if(getIntent().getBooleanExtra("teststory",false)){Delivery.story(this);return;}if(getIntent().getBooleanExtra("resumeCall",false)){LiveCall.bring(this);finish();return;}if(getIntent().getBooleanExtra("duration",false)){Duration.begin(this);finish();return;}if(getIntent().getBooleanExtra("fixture",false))/' "$dir/MainActivity.java"
+          sed -i 's/if(getIntent().getBooleanExtra("fixture",false))/if(getIntent().getBooleanExtra("ringTest",false)){Duration.ringTest(this);return;}if(getIntent().getBooleanExtra("teststory",false)){Delivery.story(this);return;}if(getIntent().getBooleanExtra("resumeCall",false)){LiveCall.bring(this);finish();return;}if(getIntent().getBooleanExtra("duration",false)){Duration.begin(this);finish();return;}if(getIntent().getBooleanExtra("fixture",false))/' "$dir/MainActivity.java"
           sed -i 's/void send(String kind,JSONObject parts)throws Exception{/void send(String kind,JSONObject parts)throws Exception{if(BuildConfig.DEBUG){Duration.receive(this,kind,parts);return;}/' "$dir/CallSession.java"
           sed -i 's/void connect(){/void connect(){if(BuildConfig.DEBUG)return;/' "$dir/RealtimeService.java"
           sed -i 's/h.postDelayed(()->Preview.verifyVoice(this),3200);/h.postDelayed(()->Preview.verifyVoice(this),3200);h.postDelayed(()->Interaction.test(this),12500);/' "$dir/ChatActivity.java"
@@ -154,6 +154,7 @@ jobs:
             grep -q "IME and quote passed" runtime.txt
             grep -q "Hold, lock, release and send passed" runtime.txt
             grep -q "Owner removal" runtime.txt
+            grep -q "PASS incoming playing" runtime.txt
             grep -q "Encrypted peer" runtime.txt
             grep -q 'Playback, pause and resume passed' runtime.txt
           fi

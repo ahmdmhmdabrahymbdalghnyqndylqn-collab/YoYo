@@ -3,6 +3,7 @@ import android.content.*;import android.os.*;import okhttp3.*;import org.json.*;
 public final class Api{
  public static final String BASE="https://ivjqorxkqnipyelnjlqp.supabase.co",KEY="sb_publishable_nplKway4Sl6M39aa3jjSkA_oqjlOGBA";
  public static final OkHttpClient HTTP=new OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(25,TimeUnit.SECONDS).pingInterval(25,TimeUnit.SECONDS).build();static final ExecutorService pool=Executors.newSingleThreadExecutor();static final Handler main=new Handler(Looper.getMainLooper());public interface Work{void run()throws Exception;}public interface Done{void done(String error);}
+ static final ExecutorService callRx=Executors.newSingleThreadExecutor(),callTx=Executors.newSingleThreadExecutor();
  static final ExecutorService localPool=Executors.newSingleThreadExecutor(),sendPool=Executors.newSingleThreadExecutor();
  static void local(Work w,Done d){submit(localPool,w,d);}
  static void outgoing(Work w,Done d){submit(sendPool,w,d);}
@@ -61,13 +62,14 @@ public final class Api{
  static void syncPendingIncoming(Context c,boolean notify)throws Exception{String me=java.net.URLEncoder.encode(Prefs.phone(c),"UTF-8");JSONArray a=new JSONArray(request(c,"/rest/v1/yoyo_native_events?recipient=eq."+me+"&kind=eq.chat&delivered=eq.false&order=created_at.asc&limit=100","GET",null,true));for(int i=0;i<a.length();i++)try{ingest(c,a.getJSONObject(i),notify);}catch(Exception bad){report(c,"pending_incoming",bad,a.getJSONObject(i).optString("id"));}}
  static void syncOwnStatuses(Context c)throws Exception{String me=java.net.URLEncoder.encode(Prefs.phone(c),"UTF-8"),since=java.net.URLEncoder.encode(ServerTime.instant().minusSeconds(604800).toString(),"UTF-8");JSONArray a=new JSONArray(request(c,"/rest/v1/yoyo_native_events?sender=eq."+me+"&select=id,delivered,seen&kind=in.(chat,story)&created_at=gte."+since+"&order=created_at.desc&limit=200","GET",null,true));for(int i=0;i<a.length();i++){JSONObject e=a.getJSONObject(i);EventStore.get(c).updateStatus(c,e.optString("id"),e.optBoolean("delivered"),e.optBoolean("seen"));}}
  public static void realtimeRecord(Context c,JSONObject record)throws Exception{String id=record.optString("id"),kind=record.optString("kind");if(id.isEmpty())return;if(kind.equals("chat")&&record.optString("sender").equals(Prefs.phone(c))){EventStore.get(c).updateStatus(c,id,record.optBoolean("delivered"),record.optBoolean("seen"));changed(c);}if(record.has("payload"))ingest(c,record,true);else if(kind.equals("chat")&&record.optString("recipient").equals(Prefs.phone(c))&&!record.optBoolean("delivered")){JSONArray rows=new JSONArray(request(c,"/rest/v1/yoyo_native_events?id=eq."+java.net.URLEncoder.encode(id,"UTF-8"),"GET",null,true));if(rows.length()==1)ingest(c,rows.getJSONObject(0),true);}}
+ private static boolean seenSignal(String id){synchronized(processedSignals){return processedSignals.contains(id);}}
  private static final java.util.LinkedHashSet<String> processedSignals=new java.util.LinkedHashSet<>();
  static void pendingStories(Context c)throws Exception{
     StoryRemoval.reconcile(c);
     JSONArray rows=new JSONArray(request(c,"/rest/v1/yoyo_native_events?recipient=eq."+Prefs.phone(c)+"&kind=eq.story&delivered=eq.false&order=created_at.asc&limit=20","GET",null,true));
     for(int i=0;i<rows.length();i++)try{ingest(c,rows.getJSONObject(i),false);}catch(Exception e){report(c,"story",e,rows.getJSONObject(i).optString("id"));}
  }
- public static void syncSignals(Context c)throws Exception{String me=java.net.URLEncoder.encode(Prefs.phone(c),"UTF-8"),since=java.net.URLEncoder.encode(ServerTime.instant().minusSeconds(165).toString(),"UTF-8");JSONArray a=new JSONArray(request(c,"/rest/v1/yoyo_native_events?recipient=eq."+me+"&kind=in.(call_offer,call_answer,call_ringing,ice,call_hangup)&created_at=gte."+since+"&order=created_at.asc&limit=100","GET",null,true));for(int i=0;i<a.length();i++)try{if(!processedSignals.contains(a.getJSONObject(i).getString("id")))ingest(c,a.getJSONObject(i),false);}catch(Exception bad){report(c,"signal_fallback",bad,a.getJSONObject(i).optString("id"));}}
+ public static void syncSignals(Context c)throws Exception{String me=java.net.URLEncoder.encode(Prefs.phone(c),"UTF-8"),since=java.net.URLEncoder.encode(ServerTime.instant().minusSeconds(165).toString(),"UTF-8");JSONArray a=new JSONArray(request(c,"/rest/v1/yoyo_native_events?recipient=eq."+me+"&kind=in.(call_offer,call_answer,call_ringing,ice,call_hangup)&created_at=gte."+since+"&order=created_at.asc&limit=100","GET",null,true));for(int i=0;i<a.length();i++)try{if(!seenSignal(a.getJSONObject(i).getString("id")))ingest(c,a.getJSONObject(i),false);}catch(Exception bad){report(c,"signal_fallback",bad,a.getJSONObject(i).optString("id"));}}
  public static void ingest(Context c,JSONObject e,boolean notify)throws Exception{String from=e.getString("sender"),type=e.getString("kind"),id=e.getString("id");boolean own=from.equals(Prefs.phone(c));String key=own?CryptoBox.publicKey():EventStore.contact(c,from).optString("public_key");if(key.isEmpty()){contacts(c);key=EventStore.contact(c,from).optString("public_key");}JSONObject signer=own?new JSONObject(Prefs.get(c,"self_profile")):EventStore.contact(c,from);
  JSONObject p;try{p=decodeEvent(c,e,key,signer);}
  catch(CryptoBox.UnavailableKeyException lost){
@@ -78,8 +80,8 @@ public final class Api{
  if(!EventStore.get(c).exists(id))throw new java.io.IOException("Local write failed");
  if(!own&&type.equals("chat"))ThreadKit.note(c,id,"delivered");if(!own&&fresh&&notify&&!e.optBoolean("seen")&&type.equals("chat"))try{RealtimeService.message(c,p);}catch(SecurityException denied){report(c,"notification",denied,id);}
  if(fresh)changed(c);
- if(!own&&!e.optBoolean("delivered"))request(c,"/rest/v1/yoyo_native_events?id=eq."+id,"PATCH",new JSONObject().put("delivered",true),true);changed(c);}else if(!own&&ServerTime.now()-p.optLong("ts")<170000){if(!processedSignals.add(id))return;
- if(processedSignals.size()>1200)processedSignals.remove(processedSignals.iterator().next());
+ if(!own&&!e.optBoolean("delivered"))request(c,"/rest/v1/yoyo_native_events?id=eq."+id,"PATCH",new JSONObject().put("delivered",true),true);changed(c);}else if(!own&&ServerTime.now()-p.optLong("ts")<170000){synchronized(processedSignals){if(!processedSignals.add(id))return;
+ if(processedSignals.size()>1200)processedSignals.remove(processedSignals.iterator().next());}
  if(type.equals("call_ringing")&&p.has("recording")){
  long stamp=p.optLong("ts");
  if(stamp>=Prefs.sp(c).getLong("recorded"+from,0)){

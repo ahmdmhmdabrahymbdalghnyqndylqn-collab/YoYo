@@ -12,6 +12,12 @@ final class Duration {
     static final List<IceCandidate> early=new ArrayList<>();
     static boolean ready;
     static boolean restarted;
+    static void ringTest(Activity a){
+        Prefs.put(a,"refresh","simulation");Prefs.put(a,"id","self");Gate.open=true;
+        android.os.Handler h=new android.os.Handler(android.os.Looper.getMainLooper());
+        h.postDelayed(()->{try{RealtimeService.incoming(a,new JSONObject().put("callId","probe").put("from","peer").put("sdp","m=audio").put("ts",ServerTime.now()));}catch(Exception e){throw new AssertionError(e);}},700);
+        h.postDelayed(()->{CallSession s=RealtimeService.session;if(s!=null&&s.ring!=null&&s.ring.isPlaying()&&s.screen!=null){Log.i("Duration","PASS incoming playing");s.hangup(false);}else Log.e("Duration","Missing ringtone");},5400);
+    }
     static void begin(Activity a){
         Prefs.put(a,"refresh","simulation");Prefs.put(a,"id","self");Gate.open=true;
         a.startActivity(new Intent(a,CallActivity.class).putExtra("mode","outgoing").putExtra("name","اختبار محلي").putExtra("phone","peer").putExtra("video",a.getIntent().getBooleanExtra("video",false)));

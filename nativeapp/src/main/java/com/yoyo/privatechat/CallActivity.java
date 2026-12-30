@@ -24,6 +24,11 @@ public class CallActivity extends AppCompatActivity {
     void handleAnswer(Intent i){
         if(i.getBooleanExtra("answer",false)&&call.callId.equals(i.getStringExtra("callId")))call.accept();
     }
+    @Override protected void onResume(){
+        super.onResume();
+        if(call!=null&&!call.ended&&!call.accepted&&"incoming".equals(call.mode))
+            RealtimeService.acknowledge(this,call.phone,call.callId);
+    }
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);
         if(call!=null&&!call.ended)handleAnswer(i);

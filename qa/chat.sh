@@ -25,3 +25,9 @@ sleep 7
 sleep 1
 sleep 9
 adb logcat -d -s AndroidRuntime:E RoseVoice:I > runtime.txt
+adb shell am force-stop com.yoyo.rose
+adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez ringTest true
+sleep 3
+adb exec-out screencap -p > ringing.png
+sleep 4
+adb logcat -d -s AndroidRuntime:E Duration:I >> runtime.txt
