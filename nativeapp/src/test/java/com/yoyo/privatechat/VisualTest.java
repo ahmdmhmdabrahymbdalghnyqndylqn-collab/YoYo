@@ -1,0 +1,40 @@
+package com.yoyo.privatechat;
+import android.graphics.*;
+import android.view.View;
+import java.io.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk=34,qualifiers="ar-rJO-w400dp-h850dp-xhdpi")
+public class VisualTest {
+    void capture(View view,String name)throws Exception{
+        view.measure(View.MeasureSpec.makeMeasureSpec(800,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1700,View.MeasureSpec.EXACTLY));
+        view.layout(0,0,800,1700);
+        Bitmap b=Bitmap.createBitmap(800,1700,Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(b));
+        try(FileOutputStream out=new FileOutputStream("qa-"+name+".png")){
+            Assert.assertTrue(b.compress(Bitmap.CompressFormat.PNG,100,out));
+        }
+        b.recycle();
+    }
+    @Test public void screens()throws Exception{
+        MainActivity a=Robolectric.buildActivity(MainActivity.class).create().get();
+        capture(a.findViewById(android.R.id.content),"entry");
+        Prefs.put(a,"id","self");Prefs.put(a,"name","ورد");
+        Prefs.put(a,"contacts",new JSONArray().put(new JSONObject().put("name","نور").put("id","peer")).toString());
+        String[] texts={"مساء الورد","كيف كان يومك؟","صار أحلى لما حكينا","اشتقتلك"};
+        for(int i=0;i<4;i++)EventStore.get(a).save(a,new JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("media",i==2?"voice":"").put("duration",7).put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
+        EventStore.get(a).save(a,new JSONObject().put("type","story").put("id","first").put("from","self").put("to","peer").put("status","read").put("text","أوّل وردة من جنينتنا").put("expires",System.currentTimeMillis()+86400000L));
+        for(int i=0;i<4;i++){a.tab=i;a.render();capture(a.root,"page"+i);}
+        Prefs.put(a,"refresh","fixture");
+        ChatActivity c=Robolectric.buildActivity(ChatActivity.class,new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور")).create().get();
+        capture(c.findViewById(android.R.id.content),"chat");
+        Gate.show(a,false);
+        capture(((android.app.Dialog)a.getWindow().getDecorView().getTag(R.id.gate)).findViewById(android.R.id.content),"pin");
+    }
+}

@@ -1,0 +1,28 @@
+name: Render Arabic screens
+on:
+  push:
+    branches: [rose-visual-qa]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: |
+          sed -i 's/UpdateManager.check(this);//' nativeapp/src/main/java/com/yoyo/privatechat/MainActivity.java
+          gradle :nativeapp:testDebugUnitTest --tests '*VisualTest' > build-output.log 2>&1 || { tail -50 build-output.log; exit 1; }
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          tail -65 build-output.log > report.txt
+          gh release create "renders-$GITHUB_RUN_ID" report.txt nativeapp/qa-*.png nativeapp/build/test-results/testDebugUnitTest/*.xml --draft --target "$GITHUB_SHA" --title "Layout tests" --notes "QA"
