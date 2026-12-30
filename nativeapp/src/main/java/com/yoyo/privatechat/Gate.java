@@ -12,8 +12,8 @@ import android.graphics.Color;
 
 final class Gate implements Application.ActivityLifecycleCallbacks {
     static final String ALIAS="rose-pin-v1";
-    static boolean open;
-    static int active;
+    static volatile boolean open;
+    static volatile int active;
     static String proof(String pin) throws Exception {
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);

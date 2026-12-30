@@ -4,11 +4,12 @@ final class EntryScreen {
  final MainActivity a; EditText mobile,name,password; TextView error,go,nameErrorLabel,passwordErrorLabel; boolean busy=false;String invitation=BuildConfig.OWNER_ENROLLMENT;
  EntryScreen(MainActivity activity){a=activity;}
  void show(){
-  ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);LinearLayout p=Ui.col(a);Ui.pad(p,28,24,28,24);scroll.addView(p);Ui.space(p,4);
-  LinearLayout mark=Ui.row(a);mark.setGravity(Gravity.CENTER);ImageView logoImage=new ImageView(a);logoImage.setImageResource(R.drawable.rose_logo);Ui.round(logoImage,Ui.C_SOFT,48);logoImage.setClipToOutline(true);mark.addView(logoImage,new LinearLayout.LayoutParams(Ui.dp(a,80),Ui.dp(a,80)));p.addView(mark);
-  TextView logo=Ui.bold(a,"يويو",34,Ui.C_TEXT);logo.setGravity(Gravity.CENTER);p.addView(logo);
-  TextView tagline=Ui.text(a,"مسافة أقرب. حكاية إلنا.",16,Ui.C_MUTED);tagline.setGravity(Gravity.CENTER);p.addView(tagline);Ui.space(p,16);
-  p.addView(Ui.bold(a,"أهلاً فيك",30,Ui.C_TEXT));p.addView(Ui.text(a,"سجّل مرة واحدة، وبعدها افتح بالرمز.",17,Ui.C_MUTED));Ui.space(p,16);
+  ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);LinearLayout page=Ui.col(a);Ui.pad(page,20,18,20,22);scroll.addView(page);page.setGravity(Gravity.CENTER);
+  page.addView(Rose.portrait(a,"",94));Ui.space(page,10);
+  TextView logo=Rose.center(a,"YOYO",26);logo.setLetterSpacing(.14f);page.addView(logo);Ui.space(page,20);
+  LinearLayout p=Ui.col(a);Rose.glass(p,false,34);Ui.pad(p,20,20,20,18);page.addView(p);
+  p.addView(Ui.bold(a,"أهلًا فيك",25,Ui.C_TEXT));
+  p.addView(Ui.text(a,"سجّل مرة واحدة، وبعدها افتح برمزك.",15,Ui.C_MUTED));Ui.space(p,18);
   p.addView(Ui.bold(a,"الاسم",16,Ui.C_TEXT));Ui.space(p,7);name=Ui.input(a,"اسمك الظاهر",false);name.setId(View.generateViewId());name.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_WORDS);name.setTypeface(Ui.text(a,"",16,Ui.C_TEXT).getTypeface());name.setImeOptions(EditorInfo.IME_ACTION_NEXT);name.setText(Prefs.get(a,"login_name"));p.addView(name,new LinearLayout.LayoutParams(-1,Ui.dp(a,56)));
   nameErrorLabel=fieldError(p);
   p.addView(Ui.text(a,"رقم الهاتف مع مفتاح الدولة",16,Ui.C_MUTED));Ui.space(p,7);

@@ -44,7 +44,7 @@ final class Rose {
         LinearLayout logo=row(a);glass(logo,false,32);pad(logo,6,5,14,5);
         ImageView image=new ImageView(a);Avatar.into(image,"");round(image,C_SOFT,24);image.setClipToOutline(true);
         logo.addView(image,new LinearLayout.LayoutParams(dp(a,39),dp(a,39)));
-        TextView word=bold(a,"  يويو",18,C_ACCENT);logo.addView(word);
+        TextView word=bold(a," YOYO ",15,C_ACCENT);word.setLetterSpacing(.06f);logo.addView(word);
         logo.setOnClickListener(v->{a.tab=3;a.render();});
         top.addView(logo);root.addView(top);
         ScrollView sc=new ScrollView(a);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
@@ -71,8 +71,10 @@ final class Rose {
         Runnable chat=()->a.startActivity(new Intent(a,ChatActivity.class).putExtra("phone",id).putExtra("name",name));
         Runnable video=()->a.startActivity(new Intent(a,CallActivity.class).putExtra("mode","outgoing").putExtra("video",true).putExtra("phone",id).putExtra("name",name));
         LinearLayout panel=col(a);glass(panel,false,36);panel.setGravity(Gravity.CENTER);pad(panel,18,23,18,22);
-        FrameLayout avatar=portrait(a,peer.optString("avatar"),112);
-        panel.addView(avatar);panel.addView(center(a,name,25));
+        FrameLayout avatar=portrait(a,peer.optString("avatar"),108);
+        FrameLayout crystal=new FrameLayout(a);glass(crystal,false,72);
+        crystal.addView(avatar,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
+        panel.addView(crystal,new LinearLayout.LayoutParams(dp(a,130),dp(a,130)));space(panel,6);panel.addView(center(a,name,25));
         if(!calls){
             List<JSONObject> messages=EventStore.get(a).list(a,id,"chat");
             String preview="ابدأ المحادثة";

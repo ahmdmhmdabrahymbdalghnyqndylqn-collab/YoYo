@@ -1,0 +1,59 @@
+package com.yoyo.privatechat;
+import android.app.*;
+import android.graphics.*;
+import android.util.*;
+import java.io.*;
+import java.time.*;
+import org.json.*;
+
+final class Delivery {
+    static int acknowledgements;
+    static String offline(String method,String path,Object body){
+        if("PATCH".equals(method)&&path.contains("yoyo_native_events")&&((JSONObject)body).optBoolean("delivered"))acknowledgements++;
+        return "[]";
+    }
+    static void exercise(Activity a)throws Exception{
+        String alice=CryptoBox.publicKey();
+        CryptoBox.ALIAS="qa-peer";
+        String bob=CryptoBox.publicKey();
+        if(bob.equals(alice))throw new AssertionError("key separation");
+        Prefs.put(a,"contacts",new JSONArray().put(new JSONObject().put("id","peer").put("name","نور").put("public_key",bob)).toString());
+        String date="2026-12-30T13:35:37.888899+00:00";
+        if(!ServerTime.parse(date).equals(Instant.parse("2026-12-30T13:35:37.888899Z")))throw new AssertionError("date");
+        if(ServerTime.parse("2026-12-30T15:35:37.888899+02:00").toEpochMilli()!=ServerTime.parse(date).toEpochMilli())throw new AssertionError("offset");
+        Bitmap b=BitmapFactory.decodeResource(a.getResources(),R.drawable.garden);
+        ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+        Bitmap.createScaledBitmap(b,540,800,true).compress(Bitmap.CompressFormat.JPEG,89,buffer);
+        String photo=Base64.encodeToString(buffer.toByteArray(),Base64.NO_WRAP);
+        Gate.open=false;
+        String[] events={"chat","chat","story","call_offer","ice","call_answer","call_hangup"};
+        String now=Instant.now().toString().replace("Z","+00:00");
+        for(int i=0;i<events.length;i++){
+            Prefs.put(a,"id","peer");CryptoBox.ALIAS="qa-peer";
+            String kind=events[i];
+            JSONObject plain=Api.base(a,"self",kind).put("callId","sample").put("sdp","m=audio");
+            if(i==0)plain.put("text","مساء الخير");
+            if(i==1||i==2)plain.put("media","image").put("data",photo);
+            String payload=CryptoBox.seal(a,plain,"self",alice);
+            JSONObject record=new JSONObject().put("sender","peer").put("recipient","self").put("kind",kind).put("id",plain.get("id"))
+              .put("created_at",i==0?date:now).put("expires_at",Instant.now().plusSeconds(3600).toString().replace("Z","+00:00")).put("payload",payload);
+            Prefs.put(a,"id","self");CryptoBox.ALIAS="yoyo_device_v2";
+            Api.ingest(a,record,true);
+            if(i<3&&!EventStore.get(a).exists(plain.getString("id")))throw new AssertionError(kind);
+            if(i==3&&!"sample".equals(RealtimeService.ringing))throw new AssertionError("call not presented");
+            if(i==4||i==5){
+                boolean chat=false,call=false;
+                for(android.service.notification.StatusBarNotification n:a.getSystemService(NotificationManager.class).getActiveNotifications()){
+                    if(n.getId()==9001)call=true;
+                    if(n.getId()=="peer".hashCode()&&"رسالة جديدة".equals(n.getNotification().extras.getString(Notification.EXTRA_TEXT)))chat=true;
+                }
+                if(!chat||!call)throw new AssertionError("notification chat="+chat+" call="+call);
+            }
+        }
+        if(acknowledgements!=3||EventStore.get(a).list(a,null,"story").size()!=1||!RealtimeService.ringing.isEmpty())throw new AssertionError("receipt");
+        if(!photo.equals(EventStore.get(a).list(a,"peer","chat").get(1).optString("data")))throw new AssertionError("image");
+        a.getSystemService(NotificationManager.class).cancelAll();
+        Gate.open=true;
+        Log.i("RoseVoice","Encrypted peer, dates, chat, image, story, receipts, call, ICE and notifications passed");
+    }
+}

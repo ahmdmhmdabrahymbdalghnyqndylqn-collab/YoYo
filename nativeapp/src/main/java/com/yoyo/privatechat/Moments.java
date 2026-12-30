@@ -65,7 +65,7 @@ final class Moments {
             LinearLayout top=row(a);top.addView(Rose.portrait(a,mine?Prefs.avatar(a):peer.optString("avatar"),56));
             LinearLayout info=col(a);pad(info,9,0,9,0);
             info.addView(bold(a,name,17,C_TEXT));
-            String when=android.text.format.DateUtils.getRelativeTimeSpanString(last.optLong("ts"),System.currentTimeMillis(),60000).toString();
+            String when=android.text.format.DateUtils.getRelativeTimeSpanString(last.optLong("ts"),ServerTime.now(),60000).toString();
             info.addView(text(a,when,13,C_MUTED));top.addView(info,new LinearLayout.LayoutParams(0,-2,1));
             top.addView(icon(a,"play",C_ACCENT,34,null));card.addView(top);space(card,9);
             FrameLayout thumb=new FrameLayout(a);Rose.glass(thumb,true,24);thumb.setClipToOutline(true);
@@ -103,7 +103,7 @@ final class Moments {
         }
         void show(){
             handler.removeCallbacksAndMessages(null);
-            while(index<items.size()&&items.get(index).optLong("expires")<=System.currentTimeMillis())index++;
+            while(index<items.size()&&items.get(index).optLong("expires")<=ServerTime.now())index++;
             if(index>=items.size()){dialog.dismiss();return;}
             JSONObject item=items.get(index);
             LinearLayout root=col(host);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);pad(root,16,36,16,30);
@@ -134,7 +134,7 @@ final class Moments {
                 long now=SystemClock.uptimeMillis();
                 if(!paused&&dialog.getWindow().getDecorView().hasWindowFocus())elapsed+=now-last;
                 last=now;
-                if(elapsed>=duration||item.optLong("expires")<=System.currentTimeMillis()){index++;show();return;}
+                if(elapsed>=duration||item.optLong("expires")<=ServerTime.now()){index++;show();return;}
                 bar.setProgress((int)(elapsed*1000/duration));handler.postDelayed(this,50);
             }});
         }

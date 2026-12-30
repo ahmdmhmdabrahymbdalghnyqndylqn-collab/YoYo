@@ -52,6 +52,9 @@ jobs:
           sed -i 's/super.onCreate(b);UpdateManager.check(this);/super.onCreate(b);if(getIntent().getBooleanExtra("fixture",false)){Preview.open(this);finish();return;}/' "$dir/MainActivity.java"
           sed -i 's/super.onResume();RealtimeService.openChat/super.onResume();if(BuildConfig.DEBUG)return;RealtimeService.openChat/;s/unregisterReceiver(receiver);/if(!BuildConfig.DEBUG)unregisterReceiver(receiver);/' "$dir/ChatActivity.java"
           sed -i 's/finish();return;}build();/finish();return;}build();Preview.verifyVoice(this);/' "$dir/ChatActivity.java"
+          cp qa/Delivery.java "$dir/Delivery.java"
+          sed -i 's/private static final String ALIAS/static String ALIAS/' "$dir/CryptoBox.java"
+          sed -i 's/if(auth)refresh(c);Request.Builder/if(BuildConfig.DEBUG)return Delivery.offline(method,path,body);if(auth)refresh(c);Request.Builder/' "$dir/Api.java"
           cat > "$dir/Preview.java" <<'JAVA'
           package com.yoyo.privatechat;
           class Preview {
@@ -79,6 +82,7 @@ jobs:
                 String key=CryptoBox.publicKey();
                 String payload=CryptoBox.seal(a,new org.json.JSONObject().put("text","probe"),"peer",key);
                 if(!"probe".equals(CryptoBox.open(a,payload,key).getString("text")))throw new AssertionError();
+                Delivery.exercise(a);
                 String[] texts={"مساء الورد","كيف كان يومك؟","صار أحلى لما حكينا","اشتقتلك"};
                 for(int i=0;i<4;i++)EventStore.get(a).save(a,new org.json.JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("media",i==2?"voice":"").put("duration",7).put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
                 a.startActivity(new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور"));
@@ -111,7 +115,7 @@ jobs:
             adb exec-out screencap -p > welcome.png
             adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
             adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
-            sleep 5
+            sleep 6
             adb exec-out screencap -p > chat.png
             adb shell input keyevent 3
             sleep 2
@@ -129,5 +133,6 @@ jobs:
           if ! test -s chat.png; then echo "::error::Failed before chat screenshot"; fi
           test -s welcome.png && test -s chat.png && test -s pin.png || exit 1
           gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
+          grep -q "Encrypted peer" runtime.txt
           grep -q 'Playback, pause and resume passed' runtime.txt
           if grep -q 'FATAL EXCEPTION'  runtime.txt; then exit 1; fi

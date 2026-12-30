@@ -2,7 +2,7 @@ package com.yoyo.privatechat;
 import android.Manifest;import android.app.*;import android.content.*;import android.graphics.*;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.view.*;import android.widget.*;import androidx.activity.result.*;import androidx.activity.result.contract.*;import androidx.appcompat.app.AppCompatActivity;import androidx.core.app.*;import androidx.core.content.ContextCompat;import org.json.*;import java.util.*;
 public class MainActivity extends AppCompatActivity{
  LinearLayout body,root;int tab=0;boolean registering=false;String pick="avatar";TextView connection;
- final ActivityResultLauncher<String[]> picker=registerForActivityResult(new ActivityResultContracts.OpenDocument(),uri->{if(uri!=null)Api.job(()->{String im=Avatar.fromUri(this,uri);if(im.isEmpty())throw new Exception("تعذر فتح الصورة");if(pick.equals("avatar"))Api.profile(this,Prefs.name(this),im);else publishStory("",im);},e->{if(e!=null)Ui.toast(this,e);else render();});});
+ final ActivityResultLauncher<String[]> picker=registerForActivityResult(new ActivityResultContracts.OpenDocument(),uri->{if(uri!=null)Api.job(()->{String im=pick.equals("avatar")?Avatar.fromUri(this,uri):Photo.encode(this,uri);if(im.isEmpty())throw new Exception("تعذر فتح الصورة");if(pick.equals("avatar"))Api.profile(this,Prefs.name(this),im);else publishStory("",im);},e->{if(e!=null)Ui.toast(this,e);else render();});});
  final BroadcastReceiver events=new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(body!=null&&tab<3)renderContent();}};
  public void onCreate(Bundle b){super.onCreate(b);UpdateManager.check(this);if(Prefs.hasProfile(this))enter();else welcome();}
  void field(LinearLayout p,View e){p.addView(e,new LinearLayout.LayoutParams(-1,Ui.dp(this,56)));Ui.space(p,12);}
@@ -26,9 +26,12 @@ public class MainActivity extends AppCompatActivity{
     page.addView(login);Ui.page(this,page);
  }
 
- void enter(){if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(this,Manifest.permission.POST_NOTIFICATIONS)!=0)ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.POST_NOTIFICATIONS},10);RealtimeService.start(this);render();Api.job(()->{Api.syncPendingIncoming(this,true);Api.syncOwnStatuses(this);Api.sync(this,false);},e->{if(e!=null){Api.job(()->Api.report(this,"main_sync",new Exception(e),""),x->{});Ui.toast(this,e);}else renderContent();});}
+ void enter(){if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(this,Manifest.permission.POST_NOTIFICATIONS)!=0)ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.POST_NOTIFICATIONS},10);RealtimeService.start(this);render();Api.job(()->{Api.sync(this,false);},e->{if(e!=null){Api.job(()->Api.report(this,"main_sync",new Exception(e),""),x->{});Ui.toast(this,e);}else renderContent();});}
  void render(){Rose.shell(this);}
- void renderContent(){if(body==null)return;body.removeAllViews();connection.setText(RealtimeService.connected?"● متصل":"○ جاري الاتصال…");recoveryNotices();if(tab==0)chats();else if(tab==1)stories();else if(tab==2)calls();else settings();}
+ void renderContent(){if(body==null)return;body.removeAllViews();connection.setText(RealtimeService.connected?"● متصل":"○ جاري الاتصال…");recoveryNotices();
+ if(tab==0&&!androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled())
+     setting("تنبيهات يويو متوقفة","اضغط للسماح بإشعارات الرسائل والمكالمات",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));
+ if(tab==0)chats();else if(tab==1)stories();else if(tab==2)calls();else settings();}
  void recoveryNotices(){for(java.util.Map.Entry<String,?> e:Prefs.sp(this).getAll().entrySet())if(e.getKey().startsWith("pending_key_")&&e.getValue() instanceof String&&!((String)e.getValue()).isEmpty())try{
   JSONObject p=new JSONObject((String)e.getValue());setting("مراجعة تغيير الجهاز",p.optString("name")+" استرجع الحساب أو غيّر الجهاز",()->new AlertDialog.Builder(this).setTitle("تأكيد تغيير جهاز "+p.optString("name"))
    .setMessage("تأكد من الشخص الآخر، بمكالمة أو وسيلة تعرفها، أنه استرجع حسابه فعلًا. بعد موافقتك تُستأنف الرسائل والمكالمات بالمفتاح الجديد. إذا لم يغيّر جهازه، لا توافق.")
@@ -69,5 +72,5 @@ public class MainActivity extends AppCompatActivity{
   new AlertDialog.Builder(this).setTitle("دعوتك جاهزة").setView(box).setPositiveButton("إغلاق",null).setNeutralButton("إنشاء رمز جديد",(d,w)->createInvitation()).show();
  }
 
- protected void onResume(){super.onResume();ContextCompat.registerReceiver(this,events,new IntentFilter(RealtimeService.ACTION_EVENT),ContextCompat.RECEIVER_NOT_EXPORTED);if(Prefs.hasProfile(this)){RealtimeService.start(this);Api.job(()->{Api.syncPendingIncoming(this,true);Api.syncOwnStatuses(this);Api.sync(this,false);},e->{if(e!=null)Api.job(()->Api.report(this,"main_resume",new Exception(e),""),x->{});else renderContent();});}}protected void onPause(){unregisterReceiver(events);super.onPause();}
+ protected void onResume(){super.onResume();ContextCompat.registerReceiver(this,events,new IntentFilter(RealtimeService.ACTION_EVENT),ContextCompat.RECEIVER_NOT_EXPORTED);if(Prefs.hasProfile(this)){RealtimeService.start(this);Api.job(()->{Api.sync(this,false);},e->{if(e!=null)Api.job(()->Api.report(this,"main_resume",new Exception(e),""),x->{});else renderContent();});}}protected void onPause(){unregisterReceiver(events);super.onPause();}
 }
