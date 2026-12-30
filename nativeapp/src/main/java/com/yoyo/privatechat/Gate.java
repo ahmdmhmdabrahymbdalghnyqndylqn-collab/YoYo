@@ -51,7 +51,7 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
             p.addView(r);
             for(char k:row.toCharArray()){
                 TextView b=Ui.bold(a,String.valueOf(k),23,Ui.C_TEXT);b.setGravity(Gravity.CENTER);
-                Ui.round(b,Ui.C_SOFT,32);if(k==' ')b.setVisibility(View.INVISIBLE);
+                Rose.orb(b);if(k==' ')b.setVisibility(View.INVISIBLE);
                 int z=Ui.dp(a,a.getResources().getConfiguration().screenHeightDp<650?49:60),gap=Ui.dp(a,6);
                 LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(z,z);params.setMargins(gap,gap,gap,gap);r.addView(b,params);
                 b.setOnClickListener(v->{

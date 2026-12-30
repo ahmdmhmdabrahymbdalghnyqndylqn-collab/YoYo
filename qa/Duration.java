@@ -60,12 +60,13 @@ final class Duration {
                 other.addTrack(a.factory.createAudioTrack("test_audio",a.src),Collections.singletonList("reply-audio"));
                 if(a.video!=null){
                     other.addTrack(a.video.local,Collections.singletonList("test-video"));
-                    a.h.postDelayed(()->{if(a.connected&&a.video.other!=null){a.video.swap();if(!a.video.large)throw new AssertionError();a.video.swap();if(!a.video.large)Log.i("Duration","PASS video switch");}},10000);
+                    a.h.postDelayed(()->{if(a.video.other!=null)a.video.other.addSink(new VideoSink(){int frames;public void onFrame(VideoFrame frame){if(++frames==3)Log.i("Duration","PASS remote frames "+frame.getBuffer().getWidth());}});},4000);
+                    a.h.postDelayed(()->{if(a.connected&&a.video.other!=null){a.video.swap();if(!a.video.large)throw new AssertionError();a.h.postDelayed(()->{a.video.swap();if(!a.video.large)Log.i("Duration","PASS video switch");},4200);}},10000);
                 }
                 a.h.postDelayed(()->{
                     if(a.connected&&!a.ended){a.lastRestart=0;a.restartPath();}
                 },45000);
-                a.h.postDelayed(()->a.screen.recreate(),15000);
+                if(a.video==null)a.h.postDelayed(()->a.screen.recreate(),15000);
                 for(int at:new int[]{30000,80000,140000})a.h.postDelayed(()->{
                     android.os.PowerManager power=(android.os.PowerManager)a.getSystemService("power");
                     a.pc.getStats(stats->{

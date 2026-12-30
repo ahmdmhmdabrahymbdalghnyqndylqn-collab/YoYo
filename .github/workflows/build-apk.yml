@@ -146,6 +146,7 @@ jobs:
           if grep -q 'FATAL EXCEPTION' runtime.txt; then exit 1; fi
           if [ "${{ matrix.scenario }}" = video ]; then
             grep -q "PASS video" runtime.txt
+            grep -q "PASS remote frames" runtime.txt
           elif [ "${{ matrix.scenario }}" = call ]; then
             grep -q "PASS connected" runtime.txt
             grep -q "interactive false" runtime.txt

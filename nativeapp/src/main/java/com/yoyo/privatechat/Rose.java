@@ -26,6 +26,13 @@ final class Rose {
         f.setLayoutParams(new LinearLayout.LayoutParams(dp(c,size),dp(c,size)));
         return f;
     }
+    static void orb(View v){
+        GradientDrawable orb=new GradientDrawable();orb.setShape(GradientDrawable.OVAL);
+        orb.setGradientType(GradientDrawable.RADIAL_GRADIENT);orb.setGradientCenter(.33f,.22f);
+        orb.setGradientRadius(dp(v.getContext(),41));orb.setColors(new int[]{0xffffffff,0xfff3e3f3,0xffdcbde3,0xfffff6f6});
+        orb.setStroke(dp(v.getContext(),1),0xedffffff);
+        v.setBackground(orb);v.setElevation(dp(v.getContext(),5));
+    }
     static void glass(View v,boolean deep,int radius){
         Context c=v.getContext();
         v.setBackground(new Crystal(dp(c,radius),c.getResources().getDisplayMetrics().density*1.3f,deep));

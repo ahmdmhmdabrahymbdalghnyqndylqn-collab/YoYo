@@ -38,17 +38,17 @@ final class Bloom extends View {
   }
   double k=ease((t-.33)/1.15);
   pair(c,100*sin(6*k)*(1-k),-900*(1-k)+22*sin(5*PI*k),160+12*exp(-pow((t-2.78)/.1,2))+7*exp(-pow((t-3.01)/.1,2)),18*sin(6*k)*(1-k));
-  String[] words={"I","love","YOYO"};
+  String[] words={"I","LOVE","YOYO"};
   p.setTextAlign(Paint.Align.CENTER);
   for(int i=0;i<3;i++){
    float u=(float)min(1,max(0,(t-1.52-i*.33)/.65));
    if(u==0)continue;
-   float x=new float[]{-231,-121,111}[i];
+   float x=new float[]{-225,-94,131}[i];
    float y=390-(1-ease(u))*Math.max(1110,getHeight()/scale)+20*(float)(sin(5*PI*u)*u*u);
    c.save();c.translate(x+46*(1-u)*(float)sin(i*2+u*6),y);
    c.rotate(15*(1-u)*(float)cos(u*5+i));
-   p.setTypeface(Typeface.create(i==2?"sans-serif-medium":"serif",i==2?Typeface.BOLD:Typeface.ITALIC));
-   p.setTextSize(i==2?69:74);p.setColor(i==2?0xff733677:0xff53224f);
+   p.setTypeface(Typeface.create("serif",Typeface.BOLD));
+   p.setTextSize(64);p.setColor(0xff612966);
    p.setShadowLayer(10,0,1,0xffffffff);
    c.drawText(words[i],0,0,p);p.clearShadowLayer();c.restore();
   }

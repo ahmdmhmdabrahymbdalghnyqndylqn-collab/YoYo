@@ -37,6 +37,15 @@ final class Interaction {
         MotionEvent e=MotionEvent.obtain(t,t,action,10,y,0);
         c.mic.dispatchTouchEvent(e);e.recycle();
     }
+    static void verifyChanges(ChatActivity a)throws Exception{
+        JSONObject orig=Api.base(a,"peer","chat").put("text","before");
+        String id=orig.getString("id"); EventStore db=EventStore.get(a);db.save(a,orig);
+        for(String op:new String[]{"edit","emoji","delete"}){
+            db.save(a,Api.base(a,"peer","chat").put("op",op).put("target",id).put("text","after"));
+            boolean ok=false;for(JSONObject m:a.kit.list())if(id.equals(m.optString("id")))ok=op.equals("delete")?m.optBoolean("deleted"):"after".equals(m.optString(op.equals("emoji")?"myEmoji":"text"));
+            if(!ok)throw new AssertionError(op);
+        } Log.i("RoseVoice","Mutation rendering passed");
+    }
     static void record(ChatActivity c){
         touch(c,MotionEvent.ACTION_DOWN,450);
         c.h.postDelayed(()->{
@@ -47,7 +56,7 @@ final class Interaction {
                 if(c.recorder!=null)throw new AssertionError("did not release recorder");
                 for(JSONObject m:EventStore.get(c).list(c,"peer","chat")){
                     if("voice".equals(m.optString("media"))&&"self".equals(m.optString("from"))&&m.optString("data").length()>100){
-                        Log.i("RoseVoice","Hold, lock, release and send passed");return;
+                        try{verifyChanges(c);}catch(Exception ex){throw new AssertionError(ex);}Log.i("RoseVoice","Hold, lock, release and send passed");return;
                     }
                 }
                 throw new AssertionError("recording missing");

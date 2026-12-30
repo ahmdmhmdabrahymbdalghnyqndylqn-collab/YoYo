@@ -12,6 +12,8 @@ sleep 1
 adb exec-out screencap -p > photo.png
 sleep 5
 adb exec-out screencap -p > typing.png
+sleep 6
+adb exec-out screencap -p > sent.png
 sleep 10
 adb shell input keyevent 3
 sleep 2
