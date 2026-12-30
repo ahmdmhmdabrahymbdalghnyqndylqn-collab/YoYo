@@ -152,6 +152,7 @@ jobs:
             grep -q "interactive false" runtime.txt
           else
             grep -q "IME and quote passed" runtime.txt
+            grep -q "Visible quote passed" runtime.txt
             grep -q "Hold, lock, release and send passed" runtime.txt
             grep -q "Owner removal" runtime.txt
             grep -q "PASS incoming playing" runtime.txt

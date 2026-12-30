@@ -67,7 +67,7 @@ final class Duration {
                 if(a.video!=null){
                     other.addTrack(a.video.local,Collections.singletonList("test-video"));
                     a.h.postDelayed(()->{if(a.video.other!=null)a.video.other.addSink(new VideoSink(){int frames;public void onFrame(VideoFrame frame){if(++frames==3)Log.i("Duration","PASS remote frames "+frame.getBuffer().getWidth());}});},4000);
-                    a.h.postDelayed(()->{if(a.connected&&a.video.other!=null){a.video.swap();if(!a.video.large)throw new AssertionError();a.h.postDelayed(()->{a.video.swap();if(!a.video.large)Log.i("Duration","PASS video switch");},4200);}},10000);
+                    a.h.postDelayed(()->{if(a.connected&&a.video.other!=null&&a.video.stage.isShown()&&a.video.stage.getHeight()>Ui.dp(a,350)&&a.video.dock.isShown()){a.video.swap();if(!a.video.large)throw new AssertionError();a.h.postDelayed(()->{a.video.swap();if(!a.video.large)Log.i("Duration","PASS video switch");},4200);}},10000);
                 }
                 a.h.postDelayed(()->{
                     if(a.connected&&!a.ended){a.lastRestart=0;a.restartPath();}

@@ -152,7 +152,12 @@ final class VideoSession {
         ((ViewGroup)host.timer.getParent()).removeView(host.timer);
         Ui.round(host.timer,0x80000000,15);host.timer.setTextColor(android.graphics.Color.WHITE);Ui.pad(host.timer,12,5,12,5);
         stage.addView(host.timer,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        host.content=stage;Ui.page(host.screen,stage);
+        stage.setLayoutParams(new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout window=new FrameLayout(host.screen);
+        window.addView(stage,new FrameLayout.LayoutParams(-1,-1));
+        stage.setVisibility(View.VISIBLE);
+        host.content=window;Ui.page(host.screen,window);
+        window.requestLayout();
     }
     void close(){
         if(closed)return;

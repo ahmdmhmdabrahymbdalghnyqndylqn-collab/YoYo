@@ -37,7 +37,7 @@ final class Quote {
             if(editing)t.setMaxLines(3);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setGravity(Gravity.RIGHT);
             label.addView(t);
         }
-        box.addView(label,new LinearLayout.LayoutParams(editing?0:dp(a,Math.min(202,a.getResources().getConfiguration().screenWidthDp-140)),-2,editing?1:0));
+        box.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         if(editing){
             TextView cancel=bold(a,"×",24,C_MUTED);cancel.setGravity(Gravity.CENTER);cancel.setContentDescription("إلغاء الرد");
             cancel.setOnClickListener(v->a.clearQuote());
