@@ -1,0 +1,17 @@
+name: Attach verified distribution APK
+on:
+  push:
+    branches: [rose-download]
+permissions:
+  contents: write
+jobs:
+  distribute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '0055cfdaf357d8a80e56879bb161677b19fda2cd1f3a9892bceb0bda73c44c40  YoYo.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify YoYo.apk
+          gh release upload rose-3 YoYo.apk
