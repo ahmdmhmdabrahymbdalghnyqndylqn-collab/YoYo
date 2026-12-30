@@ -11,7 +11,7 @@ import org.json.JSONObject;
 import java.io.File;
 
 final class UpdateManager {
- private static final String META="https://raw.githubusercontent.com/ahmdmhmdabrahymbdalghnyqndylqn-collab/YoYo/main/update.json";
+ private static final String META="https://raw.githubusercontent.com/ahmdmhmdabrahymbdalghnyqndylqn-collab/YoYo/rose-android/update.json";
  private static final Handler MAIN=new Handler(Looper.getMainLooper());
 
  static void check(Activity a){

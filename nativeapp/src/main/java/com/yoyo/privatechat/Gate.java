@@ -32,7 +32,7 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
     }
     static void show(Activity a,boolean change){
         Dialog d=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar_Fullscreen);
-        d.setCancelable(false);
+        d.setCancelable(false);d.getWindow().getDecorView().setTag(change);
         d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout p=Ui.col(a);p.setGravity(Gravity.CENTER);
         p.setBackgroundResource(R.drawable.garden);Ui.pad(p,26,12,26,12);
@@ -95,7 +95,9 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
             if(prior==null||!prior.isShowing())show(a,false);
         }
     }
-    public void onActivityStopped(Activity a){if(--active<=0)open=false;}
+    public void onActivityStopped(Activity a){if(--active<=0)open=false;
+        Dialog prior=(Dialog)a.getWindow().getDecorView().getTag(R.id.gate);
+        if(prior!=null&&Boolean.TRUE.equals(prior.getWindow().getDecorView().getTag()))prior.dismiss();}
     public void onActivityPaused(Activity a){}
     public void onActivityDestroyed(Activity a){}
     public void onActivitySaveInstanceState(Activity a,Bundle b){}

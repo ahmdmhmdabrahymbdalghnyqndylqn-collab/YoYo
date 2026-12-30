@@ -30,3 +30,62 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "stage-$GITHUB_RUN_ID" nativeapp/build/outputs/apk/release/nativeapp-release-unsigned.apk --draft --target "$GITHUB_SHA" --title "Private staging $GITHUB_RUN_ID" --notes "Unsigned Android build for offline signing."
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build isolated debug preview
+        run: |
+          sed -i 's/a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);/if(!BuildConfig.DEBUG)a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);/' nativeapp/src/main/java/com/yoyo/privatechat/Gate.java
+          dir=nativeapp/src/main/java/com/yoyo/privatechat
+          sed -i 's/d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);//' "$dir/Gate.java"
+          sed -i 's/super.onCreate(b);UpdateManager.check(this);/super.onCreate(b);if(getIntent().getBooleanExtra("fixture",false)){Preview.open(this);finish();return;}/' "$dir/MainActivity.java"
+          sed -i 's/super.onResume();RealtimeService.openChat/super.onResume();if(BuildConfig.DEBUG)return;RealtimeService.openChat/;s/unregisterReceiver(receiver);/if(!BuildConfig.DEBUG)unregisterReceiver(receiver);/' "$dir/ChatActivity.java"
+          cat > "$dir/Preview.java" <<'JAVA'
+          package com.yoyo.privatechat;
+          class Preview {
+            static void open(android.app.Activity a){
+              try{
+                Prefs.put(a,"refresh","fixture");Prefs.put(a,"id","self");Gate.open=true;
+                String[] texts={"مساء الورد","كيف كان يومك؟","صار أحلى لما حكينا","اشتقتلك"};
+                for(int i=0;i<4;i++)EventStore.get(a).save(a,new org.json.JSONObject().put("type","chat").put("id","id"+i).put("from",i%2==0?"peer":"self").put("to",i%2==0?"self":"peer").put("status","read").put("text",texts[i]).put("ts",System.currentTimeMillis()+i));
+                a.startActivity(new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور"));
+              }catch(Exception e){throw new RuntimeException(e);}
+            }
+          }
+          JAVA
+          gradle :nativeapp:assembleDebug
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'system-images;android-34;google_apis;x86_64' 'emulator'
+          echo no | avdmanager create avd -n rose -k 'system-images;android-34;google_apis;x86_64'
+      - name: Verify launch on Android 14
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd rose -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot >/tmp/avd.log 2>&1 &
+          adb wait-for-device
+          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done
+          adb shell input keyevent 82
+          adb install nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
+          adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
+          sleep 6
+          adb exec-out screencap -p > welcome.png
+          adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
+          adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
+          sleep 3
+          adb exec-out screencap -p > chat.png
+          adb shell input keyevent 3
+          sleep 2
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
+          sleep 3
+          adb exec-out screencap -p > pin.png
+          adb logcat -d -s AndroidRuntime:E | tail -40
+          gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
