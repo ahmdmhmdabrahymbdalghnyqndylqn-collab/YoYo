@@ -31,7 +31,6 @@ jobs:
         run: |
           gh release create "stage-$GITHUB_RUN_ID" nativeapp/build/outputs/apk/release/nativeapp-release-unsigned.apk --draft --target "$GITHUB_SHA" --title "Private staging $GITHUB_RUN_ID" --notes "Unsigned Android build for offline signing."
   preview:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -98,5 +97,14 @@ jobs:
             adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
             sleep 3
             adb exec-out screencap -p > pin.png
-            adb logcat -d -s AndroidRuntime:E | tail -40 > runtime.txt
-            gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
+            echo "Android test" > runtime.txt
+            adb logcat -d -s AndroidRuntime:E | tail -40 >> runtime.txt
+      - name: Collect device screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh
+          test -s welcome.png && test -s chat.png && test -s pin.png || exit 1
+          gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
+          if grep -q 'FATAL EXCEPTION' runtime.txt; then exit 1; fi

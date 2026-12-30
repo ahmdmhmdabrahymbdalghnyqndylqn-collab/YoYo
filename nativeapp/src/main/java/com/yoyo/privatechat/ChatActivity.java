@@ -15,9 +15,11 @@ public class ChatActivity extends AppCompatActivity{
  ring.addView(av,new FrameLayout.LayoutParams(Ui.dp(this,74),Ui.dp(this,74),Gravity.CENTER));
  ring.addView(new PearlRing(this),new FrameLayout.LayoutParams(-1,-1));
  center.addView(ring,new LinearLayout.LayoutParams(Ui.dp(this,84),Ui.dp(this,84)));
- TextView title=Ui.bold(this,name==null?"يويو":name,21,Ui.C_TEXT);
- title.setGravity(Gravity.CENTER);title.setSingleLine();title.setMaxWidth(Ui.dp(this,225));title.setEllipsize(android.text.TextUtils.TruncateAt.END);
- center.addView(title);header.addView(center);
+ String registered=EventStore.contact(this,phone).optString("name","");
+ if(!registered.trim().isEmpty())name=registered;
+ TextView title=Ui.bold(this,name==null||name.trim().isEmpty()?"يويو":name,21,Ui.C_TEXT);
+ title.setGravity(Gravity.CENTER);title.setMaxLines(1);title.setMaxWidth(Ui.dp(this,225));title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+ center.addView(title,new LinearLayout.LayoutParams(-2,-2));header.addView(center,new FrameLayout.LayoutParams(-1,-2));
  LinearLayout calls=Ui.row(this);Ui.round(calls,Ui.C_SOFT,28);
  for(boolean camera:new boolean[]{false,true})calls.addView(Ui.icon(this,camera?"video":"phone",Ui.C_ACCENT,48,()->startActivity(new Intent(this,CallActivity.class).putExtra("mode","outgoing").putExtra("video",camera).putExtra("phone",phone).putExtra("name",name))));
  FrameLayout.LayoutParams left=new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT);left.setMargins(Ui.dp(this,10),Ui.dp(this,26),0,0);header.addView(calls,left);
