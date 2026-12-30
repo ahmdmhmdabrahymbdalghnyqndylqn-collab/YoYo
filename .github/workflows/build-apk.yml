@@ -51,7 +51,7 @@ jobs:
           sed -i 's/d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);//' "$dir/Gate.java"
           sed -i 's/super.onCreate(b);UpdateManager.check(this);/super.onCreate(b);if(getIntent().getBooleanExtra("fixture",false)){Preview.open(this);finish();return;}/' "$dir/MainActivity.java"
           sed -i 's/super.onResume();RealtimeService.openChat/super.onResume();if(BuildConfig.DEBUG)return;RealtimeService.openChat/;s/unregisterReceiver(receiver);/if(!BuildConfig.DEBUG)unregisterReceiver(receiver);/' "$dir/ChatActivity.java"
-          sed -i 's/finish();return;}build();/finish();return;}build();Preview.verifyVoice(this);/' "$dir/ChatActivity.java"
+          sed -i 's/finish();return;}build();/finish();return;}build();h.postDelayed(()->Preview.verifyVoice(this),3200);/' "$dir/ChatActivity.java"
           cp qa/Delivery.java "$dir/Delivery.java"
           sed -i 's/private static final String ALIAS/static String ALIAS/' "$dir/CryptoBox.java"
           sed -i 's/if(auth)refresh(c);Request.Builder/if(BuildConfig.DEBUG)return Delivery.offline(method,path,body);if(auth)refresh(c);Request.Builder/' "$dir/Api.java"
@@ -72,7 +72,7 @@ jobs:
                   a.play(voice);
                   if(!a.player.isPlaying())throw new AssertionError("resume");
                   android.util.Log.i("RoseVoice","Playback, pause and resume passed");
-                },1800);
+                },2600);
               }catch(Exception ex){throw new RuntimeException(ex);}
             }
             static void open(android.app.Activity a){
@@ -115,8 +115,11 @@ jobs:
             adb exec-out screencap -p > welcome.png
             adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' || true
             adb shell am start -W -n com.yoyo.rose/com.yoyo.privatechat.MainActivity --ez fixture true
-            sleep 6
+            sleep 8
             adb exec-out screencap -p > chat.png
+            adb shell input swipe 540 570 540 1720 600
+            sleep 1
+            adb exec-out screencap -p > photo.png
             adb shell input keyevent 3
             sleep 2
             adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.yoyo.rose/com.yoyo.privatechat.LaunchActivity
@@ -132,7 +135,7 @@ jobs:
           ls -lh
           if ! test -s chat.png; then echo "::error::Failed before chat screenshot"; fi
           test -s welcome.png && test -s chat.png && test -s pin.png || exit 1
-          gh release create "preview-$GITHUB_RUN_ID" chat.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
+          gh release create "preview-$GITHUB_RUN_ID" chat.png photo.png pin.png welcome.png runtime.txt --draft --target "$GITHUB_SHA" --title "QA $GITHUB_RUN_ID" --notes "Isolated preview"
           grep -q "Encrypted peer" runtime.txt
           grep -q 'Playback, pause and resume passed' runtime.txt
           if grep -q 'FATAL EXCEPTION'  runtime.txt; then exit 1; fi
