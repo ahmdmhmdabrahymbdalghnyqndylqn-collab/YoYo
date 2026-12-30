@@ -33,7 +33,9 @@ public class VisualTest {
         for(int i=0;i<4;i++){a.tab=i;a.render();capture(a.root,"page"+i);}
         Prefs.put(a,"refresh","fixture");
         ChatActivity c=Robolectric.buildActivity(ChatActivity.class,new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور")).create().get();
+        Assert.assertNotNull(c.messages);
         capture(c.findViewById(android.R.id.content),"chat");
+        Assert.assertTrue(c.scroll.getHeight()>700);
         Gate.show(a,false);
         capture(((android.app.Dialog)a.getWindow().getDecorView().getTag(R.id.gate)).findViewById(android.R.id.content),"pin");
     }

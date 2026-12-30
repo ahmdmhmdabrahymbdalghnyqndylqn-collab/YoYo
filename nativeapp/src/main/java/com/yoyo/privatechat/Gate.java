@@ -40,9 +40,9 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
         Ui.round(img,Ui.C_SOFT,45);img.setClipToOutline(true);
         p.addView(img,new LinearLayout.LayoutParams(Ui.dp(a,84),Ui.dp(a,84)));Ui.space(p,18);
         TextView title=Ui.bold(a,change?"الرمز الحالي":"أدخل رمز الفتح",23,Ui.C_TEXT);
-        p.addView(title);
-        TextView dots=Ui.bold(a,"○  ○  ○  ○  ○",24,Ui.C_ACCENT);p.addView(dots);
-        TextView note=Ui.text(a,"",15,Ui.C_ACCENT);p.addView(note);
+        title.setGravity(Gravity.CENTER);p.addView(title);
+        TextView dots=Ui.bold(a,"○  ○  ○  ○  ○",24,Ui.C_ACCENT);dots.setGravity(Gravity.CENTER);p.addView(dots);
+        TextView note=Ui.text(a,"",15,Ui.C_ACCENT);note.setGravity(Gravity.CENTER);p.addView(note);
         StringBuilder digits=new StringBuilder();
         String[] first={null};int[] step={0};
         for(String row:new String[]{"123","456"," 0⌫"}){
@@ -81,9 +81,9 @@ final class Gate implements Application.ActivityLifecycleCallbacks {
                 });
             }
         }
-        TextView exit=Ui.text(a,change?"إلغاء":"إغلاق",17,Ui.C_ACCENT);Ui.pad(exit,20,15,20,15);p.addView(exit);
+        TextView exit=Ui.text(a,change?"إلغاء":"إغلاق",17,Ui.C_ACCENT);Ui.pad(exit,20,15,20,15);exit.setGravity(Gravity.CENTER);p.addView(exit);
         exit.setOnClickListener(v->{if(change)d.dismiss();else a.finishAffinity();});
-        d.setContentView(p);d.show();
+        ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);scroll.addView(p);d.setContentView(scroll);d.show();
         a.getWindow().getDecorView().setTag(R.id.gate,d);
         d.setOnDismissListener(x->a.getWindow().getDecorView().setTag(R.id.gate,null));
     }
