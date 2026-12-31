@@ -37,7 +37,7 @@ final class Rose {
         Context c=v.getContext();
         v.setBackground(new Crystal(dp(c,radius),c.getResources().getDisplayMetrics().density*1.3f,deep));
         v.setElevation(dp(c,deep?5:3));
-        if(android.os.Build.VERSION.SDK_INT>=28){v.setOutlineSpotShadowColor(0xff8d3353);v.setOutlineAmbientShadowColor(0xffa85b74);}
+        if(android.os.Build.VERSION.SDK_INT>=28){v.setOutlineSpotShadowColor(0xff673878);v.setOutlineAmbientShadowColor(0xff804e90);}
     }
     static void shell(MainActivity a){
         LinearLayout root=a.root=col(a);

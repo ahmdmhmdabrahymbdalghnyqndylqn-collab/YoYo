@@ -118,7 +118,7 @@ jobs:
           ram-size: 2048M
           cores: 2
           target: default
-          emulator-options: -no-window -gpu off -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-front emulated -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu off -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-front emulated -camera-back emulated -feature -Vulkan
           disable-animations: true
           emulator-boot-timeout: 240
           script: |
@@ -146,6 +146,7 @@ jobs:
           if grep -q 'FATAL EXCEPTION' runtime.txt; then exit 1; fi
           if [ "${{ matrix.scenario }}" = video ]; then
             grep -q "PASS video" runtime.txt
+            grep -q "PASS camera cycles 20" runtime.txt
             grep -q "PASS remote frames" runtime.txt
           elif [ "${{ matrix.scenario }}" = call ]; then
             grep -q "PASS connected" runtime.txt

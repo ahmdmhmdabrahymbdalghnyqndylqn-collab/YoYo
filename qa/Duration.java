@@ -12,6 +12,21 @@ final class Duration {
     static final List<IceCandidate> early=new ArrayList<>();
     static boolean ready;
     static boolean restarted;
+    static void stress(VideoSession video,int step,int wait){
+        if(video.closed||wait>90)throw new AssertionError("camera step "+step);
+        if(video.opening){video.host.h.postDelayed(()->stress(video,step,wait+1),100);return;}
+        if(video.paused||video.camera==null)throw new AssertionError("no camera at "+step);
+        if(step==40){Log.i("Duration","PASS camera cycles 20");return;}
+        if(step%2==0){
+            String previous=video.current;video.flip();
+            if(previous.equals(video.current))throw new AssertionError("flip failed");
+        }else{
+            video.toggle();
+            if(!video.paused||video.camera!=null)throw new AssertionError("stop failed");
+            video.toggle();
+        }
+        video.host.h.postDelayed(()->stress(video,step+1,wait),500);
+    }
     static void ringTest(Activity a){
         Prefs.put(a,"refresh","simulation");Prefs.put(a,"id","self");Gate.open=true;
         android.os.Handler h=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -65,6 +80,7 @@ final class Duration {
                 });
                 other.addTrack(a.factory.createAudioTrack("test_audio",a.src),Collections.singletonList("reply-audio"));
                 if(a.video!=null){
+                    a.h.postDelayed(()->stress(a.video,0,0),16000);
                     other.addTrack(a.video.local,Collections.singletonList("test-video"));
                     a.h.postDelayed(()->{if(a.video.other!=null)a.video.other.addSink(new VideoSink(){int frames;public void onFrame(VideoFrame frame){if(++frames==3)Log.i("Duration","PASS remote frames "+frame.getBuffer().getWidth());}});},4000);
                     a.h.postDelayed(()->{if(a.connected&&a.video.other!=null&&a.video.stage.isShown()&&a.video.stage.getHeight()>Ui.dp(a,350)&&a.video.dock.isShown()){a.video.swap();if(!a.video.large)throw new AssertionError();a.h.postDelayed(()->{a.video.swap();if(!a.video.large)Log.i("Duration","PASS video switch");},4200);}},10000);

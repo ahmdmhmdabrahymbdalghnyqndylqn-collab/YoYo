@@ -31,35 +31,88 @@ final class VideoSession {
                 .setVideoDecoderFactory(new DefaultVideoDecoderFactory(egl.getEglBaseContext()));
     }
     void attach(PeerConnectionFactory factory,PeerConnection pc)throws Exception{
-        CameraEnumerator e=Camera2Enumerator.isSupported(host)?new Camera2Enumerator(host):new Camera1Enumerator(true);
-        for(String id:e.getDeviceNames())if(e.isFrontFacing(id)){camera=e.createCapturer(id,null);if(camera!=null)break;}
-        if(camera==null)throw new Exception("الكاميرا الأمامية غير متوفرة");
+        devices=Camera2Enumerator.isSupported(host)?new Camera2Enumerator(host):new Camera1Enumerator(true);
+        for(String id:devices.getDeviceNames()){
+            if(devices.isFrontFacing(id)&&frontId==null)frontId=id;
+            if(devices.isBackFacing(id)&&backId==null)backId=id;
+        }
+        if(frontId==null)frontId=backId;
         source=factory.createVideoSource(false);
         helper=SurfaceTextureHelper.create("RoseCamera",egl.getEglBaseContext());
-        camera.initialize(helper,host,source.getCapturerObserver());
+
         local=factory.createVideoTrack("rose_video",source);local.addSink(preview);
         pc.addTrack(local,java.util.Collections.singletonList("yoyo-audio"));
-        camera.startCapture(1280,720,24);full();
+        full();startCamera(frontId);
     }
     void receive(VideoTrack track){
         if(closed)return;
         other=track;track.addSink(remote);
     }
+    CameraEnumerator devices;
+    String frontId,backId,current;
+    boolean opening,front=true;
+    int generation;
+    // Each capture owns a generation. Late callbacks from a retired device
+    // must never change the mirror, enable video or stop a newer camera.
+    void mirrors(){
+        preview.setMirror(!large&&front&&share==null);
+        remote.setMirror(large&&front);
+    }
+    void failed(int token){
+        if(closed||token!=generation)return;
+        pauseCamera();
+        Ui.toast(host,"تعذّر تشغيل الكاميرا. اضغط زر الفيديو للمحاولة مرة أخرى");
+    }
+    void startCamera(String id){
+        if(closed||share!=null||camera!=null)return;
+        final int token=++generation;
+        opening=true;paused=false;
+        try{
+            if(id==null)throw new IllegalStateException();
+            current=id;front=devices.isFrontFacing(id);mirrors();
+            camera=devices.createCapturer(id,new CameraVideoCapturer.CameraEventsHandler(){
+                public void onCameraError(String reason){host.runOnUiThread(()->failed(token));}
+                public void onCameraDisconnected(){onCameraError("");}
+                public void onCameraFreezed(String reason){onCameraError(reason);}
+                public void onCameraOpening(String name){}
+                public void onCameraClosed(){}
+                public void onFirstFrameAvailable(){
+                    host.runOnUiThread(()->{
+                        if(closed||token!=generation)return;
+                        opening=false;host.status.setText("الكاميرا تعمل");
+                    });
+                }
+            });
+            camera.initialize(helper,host,source.getCapturerObserver());
+            local.setEnabled(true);
+            camera.startCapture(1280,720,24);
+            host.h.postDelayed(()->{if(opening&&token==generation)failed(token);},8500);
+        }catch(Exception e){failed(token);}
+    }
+    void releaseCamera(){
+        ++generation;opening=false;
+        CameraVideoCapturer old=camera;camera=null;
+        if(old==null)return;
+        try{old.stopCapture();}catch(InterruptedException e){Thread.currentThread().interrupt();}
+        catch(RuntimeException ignored){}
+        try{old.dispose();}catch(RuntimeException ignored){}
+    }
+    void pauseCamera(){
+        if(large)swap();
+        paused=true;local.setEnabled(false);
+        releaseCamera();preview.clearImage();
+        host.status.setText("الكاميرا متوقفة");
+    }
     void flip(){
-        if(camera!=null&&!paused)camera.switchCamera(new CameraVideoCapturer.CameraSwitchHandler(){
-            public void onCameraSwitchDone(boolean front){host.runOnUiThread(()->preview.setMirror(front));}
-            public void onCameraSwitchError(String message){host.runOnUiThread(()->Ui.toast(host,"تعذر تبديل الكاميرا"));}
-        });
+        if(closed||paused||opening||share!=null||camera==null)return;
+        String next=front?backId:frontId;
+        if(next==null||next.equals(current)){Ui.toast(host,"لا توجد كاميرا أخرى");return;}
+        releaseCamera();startCamera(next);
     }
     void toggle(){
-        if(local==null||share!=null)return;
-        try{
-            paused=!paused;
-            local.setEnabled(!paused);
-            if(paused){if(large)swap();camera.stopCapture();preview.clearImage();}
-            else camera.startCapture(1280,720,24);
-            host.status.setText(paused?"الكاميرا متوقفة":"الكاميرا تعمل");
-        }catch(Exception ex){host.hangup(true);}
+        if(closed||local==null||share!=null)return;
+        if(paused)startCamera(current==null?frontId:current);
+        else pauseCamera();
     }
     ScreenCapturerAndroid share;
     SurfaceTextureHelper shareHelper;
@@ -79,8 +132,9 @@ final class VideoSession {
             if(large)swap();if(!paused)toggle();
             if(closed)return;
             shareHelper=SurfaceTextureHelper.create("Display",egl.getEglBaseContext());
+            final SurfaceTextureHelper owner=shareHelper;
             share=new ScreenCapturerAndroid(data,new android.media.projection.MediaProjection.Callback(){
-                public void onStop(){host.runOnUiThread(()->stopShare());}
+                public void onStop(){host.runOnUiThread(()->{if(shareHelper==owner)stopShare();});}
             });
             share.initialize(shareHelper,host,source.getCapturerObserver());
             share.startCapture(720,1280,15);
@@ -92,17 +146,17 @@ final class VideoSession {
         if(old!=null){
             local.setEnabled(false);
             try{old.stopCapture();old.dispose();}catch(Exception ignored){}
-            preview.clearImage();preview.setMirror(true);
+            preview.clearImage();mirrors();
         }
         if(shareHelper!=null){shareHelper.dispose();shareHelper=null;}
         if(shareButton!=null)shareButton.setText("مشاركة الشاشة");
         if(RealtimeService.live!=null)try{RealtimeService.live.projection(false);}catch(Exception ignored){}
     }
     void swap(){
-        if(other==null||closed||share!=null)return;
+        if(other==null||closed||share!=null||paused)return;
         local.removeSink(large?remote:preview);other.removeSink(large?preview:remote);
         large=!large;
-        remote.setMirror(large);preview.setMirror(!large);
+        mirrors();
         local.addSink(large?remote:preview);other.addSink(large?preview:remote);
     }
     void full(){
@@ -119,7 +173,7 @@ final class VideoSession {
             Ui.Icon b=Ui.icon(host,k,k.equals("phone")?android.graphics.Color.WHITE:Ui.C_TEXT,46,()->{
                 switch(k){
                  case "mic":host.muted=!host.muted;host.localAudio.setEnabled(!host.muted);Ui.toast(host,host.muted?"تم الكتم":"الميكروفون يعمل");break;
-                 case "video":if(share!=null)stopShare();toggle();break;
+                 case "video":if(share!=null)stopShare();else if(!opening)toggle();break;
                  case "refresh":flip();break;
                  case "speaker":host.sound.toggle();break;
                  case "bluetooth":host.bluetooth();break;
@@ -164,7 +218,7 @@ final class VideoSession {
         closed=true;if(share!=null)stopShare();
         if(other!=null)other.removeSink(large?preview:remote);
         if(local!=null)local.removeSink(large?remote:preview);
-        if(camera!=null){try{camera.stopCapture();}catch(Exception ignored){}camera.dispose();}
+        releaseCamera();
         if(local!=null)local.dispose();
         if(source!=null)source.dispose();
         if(helper!=null)helper.dispose();

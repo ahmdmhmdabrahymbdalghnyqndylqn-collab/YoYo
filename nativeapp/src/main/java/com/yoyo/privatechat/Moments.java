@@ -188,7 +188,7 @@ final class Moments {
             if(index>=items.size()){dialog.dismiss();return;}
             JSONObject item=items.get(index);
             LinearLayout root=col(host);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);pad(root,12,26,12,14);
-            root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xffc5a1dd,0xff886393,0xff412847}));
+            root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x600e0814,0x000e0814}));
             LinearLayout bars=row(host);root.addView(bars);space(root,14);
             ProgressBar current=null;
             for(int j=0;j<items.size();j++){
@@ -197,20 +197,20 @@ final class Moments {
                 LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(host,6),1);params.setMargins(3,0,3,0);bars.addView(b,params);
                 if(j==index)current=b;
             }
-            LinearLayout header=row(host);header.addView(bold(host,title,19,Color.WHITE),new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout header=row(host);
             if(own){
                 TextView remove=bold(host,"حذف",16,Color.WHITE);
                 Rose.glass(remove,true,22);remove.setGravity(Gravity.CENTER);
                 remove.setOnClickListener(v->confirmDelete(item));
                 header.addView(remove,new LinearLayout.LayoutParams(dp(host,76),dp(host,46)));
             }
-            header.addView(icon(host,"back",Color.WHITE,48,dialog::dismiss));root.addView(header);
+            if(own)root.addView(header);
             FrameLayout stage=new FrameLayout(host);content(host,stage,item,25);FrameLayout full=new FrameLayout(host);full.addView(stage);
             if(stage.getChildAt(0) instanceof ImageView){
                 ImageView image=(ImageView)stage.getChildAt(0);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 image.setOnClickListener(v->image.setScaleType(image.getScaleType()==ImageView.ScaleType.CENTER_CROP?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP));
             }
-            header.setBackgroundColor(0x44322138);
+            
             full.addView(root,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
             LinearLayout actions=row(host);Rose.glass(actions,false,30);pad(actions,8,4,8,4);
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);int gap=dp(host,14);ap.setMargins(gap,0,gap,gap);full.addView(actions,ap);
