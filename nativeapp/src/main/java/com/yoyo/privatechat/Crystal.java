@@ -8,12 +8,16 @@ final class Crystal extends Drawable {
     final RectF frame=new RectF(),inner=new RectF();
     final Paint bevel=new Paint(Paint.ANTI_ALIAS_FLAG),shine=new Paint(Paint.ANTI_ALIAS_FLAG);
     boolean pressed;
+    long gleamAt=-1000;
+    final Paint gleam=new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Matrix move=new Matrix();
     @Override public boolean isStateful(){return true;}
     @Override protected boolean onStateChange(int[] states){
         boolean down=false;
         for(int s:states)if(s==android.R.attr.state_pressed)down=true;
         if(pressed==down)return false;
-        pressed=down;invalidateSelf();return true;
+        pressed=down;
+        if(down)gleamAt=android.os.SystemClock.uptimeMillis();invalidateSelf();return true;
     }
     final float radius,width;
     final boolean deep;
@@ -24,6 +28,9 @@ final class Crystal extends Drawable {
     @Override protected void onBoundsChange(Rect rect){
         frame.set(rect);frame.inset(width*.5f,width*.5f);
         if(rect.isEmpty())return;
+        gleam.setStyle(Paint.Style.STROKE);
+        gleam.setStrokeWidth(width*2);
+        gleam.setShader(new LinearGradient(0,0,rect.width()*.42f,0,new int[]{0x00ffffff,0xffffffff,0x00ffffff},null,Shader.TileMode.CLAMP));
         inner.set(frame);inner.inset(width*2.1f,width*2.1f);
         bevel.setStyle(Paint.Style.STROKE);bevel.setStrokeWidth(width*1.65f);
         bevel.setShader(new LinearGradient(0,0,0,rect.height(),
@@ -47,6 +54,14 @@ final class Crystal extends Drawable {
             if(pressed)canvas.drawRoundRect(inner,r,r,rim);
         }
         canvas.drawRoundRect(frame,radius,radius,rim);
+        float progress=(android.os.SystemClock.uptimeMillis()-gleamAt)/350f;
+        if(progress>=0&&progress<1&&!inner.isEmpty()){
+            move.setTranslate(frame.width()*(1.45f*progress-.44f),0);
+            gleam.getShader().setLocalMatrix(move);
+            float r=Math.max(0,radius-width*2.1f);
+            canvas.drawRoundRect(inner,r,r,gleam);
+            invalidateSelf();
+        }
     }
     @Override public void getOutline(Outline outline){outline.setRoundRect(getBounds(),radius);outline.setAlpha(.6f);}
     @Override public void setAlpha(int value){fill.setAlpha(value);rim.setAlpha(value);bevel.setAlpha(value);shine.setAlpha(value);invalidateSelf();}

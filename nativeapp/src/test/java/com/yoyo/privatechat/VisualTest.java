@@ -53,6 +53,11 @@ public class VisualTest {
         ChatActivity c=Robolectric.buildActivity(ChatActivity.class,new android.content.Intent(a,ChatActivity.class).putExtra("phone","peer").putExtra("name","نور")).create().get();
         Assert.assertNotNull(c.messages);
         capture(c.findViewById(android.R.id.content),"chat");
+        View incomingRow=c.messages.findViewWithTag("id0"),outgoingRow=c.messages.findViewWithTag("id1");
+        View received=((android.view.ViewGroup)incomingRow).getChildAt(0);
+        View sent=((android.view.ViewGroup)outgoingRow).getChildAt(0);
+        Assert.assertTrue(received.getLeft()<sent.getLeft());
+        Assert.assertEquals(outgoingRow.getWidth(),sent.getRight());
         JSONObject source=EventStore.get(c).list(c,"peer","chat").get(0);
         Quote.choose(c,source);
         c.input.setText("مساء النور");c.input.setSelection(3);
@@ -67,6 +72,15 @@ public class VisualTest {
         java.util.Set<String> digits=new java.util.HashSet<>();
         collect(((android.app.Dialog)a.getWindow().getDecorView().getTag(R.id.gate)).findViewById(android.R.id.content),digits);
         Assert.assertEquals(10,digits.size());
+        View decor=c.getWindow().getDecorView();
+        for(int i=0;i<2;i++){
+            Bloom.show(c);
+            android.view.ViewGroup parent=(android.view.ViewGroup)decor;
+            View top=parent.getChildAt(parent.getChildCount()-1);
+            Assert.assertTrue(top instanceof Bloom);
+            top.performClick();
+            Assert.assertNull(top.getParent());
+        }
         capture(((android.app.Dialog)a.getWindow().getDecorView().getTag(R.id.gate)).findViewById(android.R.id.content),"pin");
     }
 }

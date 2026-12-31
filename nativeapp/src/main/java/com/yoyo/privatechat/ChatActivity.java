@@ -54,9 +54,9 @@ public class ChatActivity extends AppCompatActivity{
  scroll.setFocusable(false);
  scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or0,ob)->{if(input!=null&&input.hasFocus()&&ob-ot>b-t)bottom();});
  replyView=Ui.col(this);Ui.pad(replyView,14,3,14,4);replyView.setVisibility(View.GONE);root.addView(replyView);
- recordInfo=Ui.text(this,"",14,Ui.C_ACCENT);recordInfo.setGravity(Gravity.CENTER);recordInfo.setVisibility(View.GONE);root.addView(recordInfo);LinearLayout composer=Ui.row(this);Ui.pad(composer,6,6,6,6);composer.addView(Ui.icon(this,"plus",Ui.C_ACCENT,42,()->{choosing=Gate.open;try{pick.launch(new String[]{"image/*","application/pdf","text/plain"});}catch(ActivityNotFoundException ex){choosing=false;Ui.toast(this,"تعذّر فتح المعرض");}}));input=Ui.input(this,"اكتب رسالة",false);input.setBackground(null);Ui.pad(input,6,5,6,5);input.setSingleLine(false);input.setMaxLines(4);input.setMinHeight(Ui.dp(this,46));input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+ recordInfo=Ui.text(this,"",14,Ui.C_ACCENT);recordInfo.setGravity(Gravity.CENTER);recordInfo.setVisibility(View.GONE);root.addView(recordInfo);LinearLayout composer=Ui.row(this);Ui.pad(composer,6,6,6,6);composer.addView(Ui.icon(this,"plus",Ui.C_ACCENT,42,()->{choosing=Gate.open;try{pick.launch(new String[]{"image/*","application/pdf","text/plain"});}catch(ActivityNotFoundException ex){choosing=false;Ui.toast(this,"تعذّر فتح المعرض");}}));input=Ui.input(this,"اكتب رسالة",false);Rose.glass(input,false,24);Ui.pad(input,12,5,12,5);input.setSingleLine(false);input.setMaxLines(4);input.setMinHeight(Ui.dp(this,46));input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
  input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));composer.addView(Ui.icon(this,"camera",Ui.C_TEXT,42,()->{choosing=Gate.open;try{pick.launch(new String[]{"image/*"});}catch(Exception e){choosing=false;}}));
- mic=Ui.icon(this,"mic",Color.WHITE,48,this::record);mic.setOnTouchListener(new HoldToTalk(this));recordInfo.setOnClickListener(v->stopRecord(false));mic.color=Ui.C_ACCENT;Rose.orb(mic);composer.addView(mic);Ui.Icon send=Ui.icon(this,"send",Ui.C_TEXT,48,()->{String txt=input.getText().toString().trim();if(txt.isEmpty()||busy)return;if(txt.length()>8000){Ui.toast(this,"الرسالة طويلة جدًا");return;}busy=true;input.setText("");Api.local(()->sendNow(txt,"","",0),e->{busy=false;if(e!=null){Ui.toast(this,e);if(input.length()==0){input.setText(txt);input.setSelection(txt.length());}}refresh();});});Rose.orb(send);composer.addView(send);send.setVisibility(View.GONE);
+ mic=Ui.icon(this,"mic",Color.WHITE,48,this::record);mic.setOnTouchListener(new HoldToTalk(this));recordInfo.setOnClickListener(v->stopRecord(false));Rose.glass(mic,true,28);composer.addView(mic);Ui.Icon send=Ui.icon(this,"send",Ui.C_TEXT,48,()->{String txt=input.getText().toString().trim();if(txt.isEmpty()||busy)return;if(txt.length()>8000){Ui.toast(this,"الرسالة طويلة جدًا");return;}busy=true;input.setText("");Api.local(()->sendNow(txt,"","",0),e->{busy=false;if(e!=null){Ui.toast(this,e);if(input.length()==0){input.setText(txt);input.setSelection(txt.length());}}refresh();});});send.color=Color.WHITE;Rose.glass(send,true,28);composer.addView(send);send.setVisibility(View.GONE);
  input.addTextChangedListener(new android.text.TextWatcher(){
  public void beforeTextChanged(CharSequence c,int start,int count,int after){}
  public void onTextChanged(CharSequence c,int start,int before,int count){}
@@ -73,6 +73,7 @@ public class ChatActivity extends AppCompatActivity{
     ThreadKit.queue(this,payload);
     h.post(()->{if(q==quoted)clearQuote();bottom();});
  }
+ final java.util.Map<String,String> lastReactions=new java.util.HashMap<>();
  void refresh(){
     if(messages==null||isDestroyed())return;presenceUpdate();
     boolean follow=messages.getChildCount()==0||!scroll.canScrollVertically(1);
@@ -98,6 +99,11 @@ public class ChatActivity extends AppCompatActivity{
  t.setText("↓  "+m.optString("text"));t.setOnClickListener(v->{saving=m.optString("data");export.launch(m.optString("text").replace("/","_"));});
  }else android.text.util.Linkify.addLinks(t,android.text.util.Linkify.WEB_URLS);t.setLinkTextColor(Ui.C_ACCENT);t.setOnLongClickListener(v->{Quote.choose(this,m);return true;});bubble.addView(t);}String reactions=m.optString("myEmoji")+m.optString("peerEmoji");
  TextView more=Ui.bold(this,reactions+"  ⋯",13,Ui.C_ACCENT);Ui.pad(more,8,1,8,1);more.setOnClickListener(v->kit.menu(m));
+ String priorReaction=lastReactions.put(m.optString("id"),reactions);
+ if(!reactions.isEmpty()&&priorReaction!=null&&!priorReaction.equals(reactions)){
+    more.setScaleX(.65f);more.setScaleY(.65f);
+    more.animate().scaleX(1).scaleY(1).setDuration(390).setInterpolator(new android.view.animation.OvershootInterpolator(3)).start();
+ }
  LinearLayout foot=Ui.row(this);foot.setGravity(Gravity.CENTER_VERTICAL);foot.addView(more);bubble.addView(foot);
  String state=m.optString("status"),status=m.optBoolean("unavailable")?"":mine?state.equals("queued")?" ◷":(state.equals("read")?" · ✓✓ شوهدت":state.equals("delivered")?" · ✓✓":" · ✓"):"";foot.addView(Ui.text(this,new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(m.optLong("ts")))+status+(m.optBoolean("edited")?" · معدّلة":""),10,Ui.C_MUTED));messages.addView(outer);if(!mine&&Gate.open){ThreadKit.note(this,m.optString("id"),"read");}if(!mine&&!m.optBoolean("unavailable")&&!m.optString("status").equals("read"))unread.add(m.optString("id"));}if(follow){
     bottom();

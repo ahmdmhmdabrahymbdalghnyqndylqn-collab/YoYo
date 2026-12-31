@@ -210,7 +210,7 @@ final class Moments {
                 ImageView image=(ImageView)stage.getChildAt(0);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 image.setOnClickListener(v->image.setScaleType(image.getScaleType()==ImageView.ScaleType.CENTER_CROP?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP));
             }
-            
+
             full.addView(root,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
             LinearLayout actions=row(host);Rose.glass(actions,false,30);pad(actions,8,4,8,4);
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);int gap=dp(host,14);ap.setMargins(gap,0,gap,gap);full.addView(actions,ap);
@@ -225,11 +225,15 @@ final class Moments {
             stage.setOnTouchListener(null);
             View target=stage.getChildAt(0);
             target.setOnTouchListener(new View.OnTouchListener(){
-                long down;
+                long down;float startX,startY;
                 public boolean onTouch(View v,MotionEvent e){
-                    if(e.getActionMasked()==0){down=SystemClock.uptimeMillis();paused=true;}
+                    if(e.getActionMasked()==0){down=SystemClock.uptimeMillis();startX=e.getRawX();startY=e.getRawY();paused=true;}
                     if(e.getActionMasked()==1||e.getActionMasked()==3){
                         paused=false;
+                        float dy=e.getRawY()-startY;
+                        if(e.getActionMasked()==MotionEvent.ACTION_UP&&dy>dp(host,94)&&dy>Math.abs(e.getRawX()-startX)*1.5f&&!v.canScrollVertically(-1)){
+                            dialog.dismiss();return true;
+                        }
                         if(e.getActionMasked()==1&&SystemClock.uptimeMillis()-down<300){
                             if(e.getX()<v.getWidth()*.35){index++;show();}
                             else if(e.getX()>v.getWidth()*.65){index=Math.max(0,index-1);show();}

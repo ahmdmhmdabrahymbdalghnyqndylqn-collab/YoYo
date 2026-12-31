@@ -33,10 +33,10 @@ final class Bloom extends View {
  protected void onDraw(Canvas c){
   float scale=min(getWidth()/720f,getHeight()/1200f);
   c.translate(getWidth()/2f,getHeight()*.43f);c.scale(scale,scale);
-  p.setAlpha(255);
+  p.setAlpha(255);p.setColor(Color.WHITE);
   for(int i=0;i<6;i++){
    double a=i*PI/3,u=ease((t-.46*((i*7)%24)/24)/1.03);
-   pair(c,285*pow(sin(a),3)+(1-u)*120*sin(i+u*5),-900*(1-u)-u*17*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)),20+6*sin(i),90*(1-u)*sin(i));
+   pair(c,285*pow(sin(a),3)+(1-u)*120*sin(i+u*5),-900*(1-u)-u*15*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)),20+6*sin(i),90*(1-u)*sin(i));
   }
   double k=ease((t-.33)/1.15);
   pair(c,100*sin(6*k)*(1-k),-900*(1-k)+22*sin(5*PI*k),195+12*exp(-pow((t-2.78)/.1,2))+7*exp(-pow((t-3.01)/.1,2)),18*sin(6*k)*(1-k));
@@ -46,7 +46,7 @@ final class Bloom extends View {
    float u=(float)min(1,max(0,(t-1.52-i*.33)/.65));
    if(u==0)continue;
    float x=new float[]{-225,-94,131}[i];
-   float y=358-(1-ease(u))*Math.max(1110,getHeight()/scale)+20*(float)(sin(5*PI*u)*u*u);
+   float y=397-(1-ease(u))*Math.max(1110,getHeight()/scale)+20*(float)(sin(5*PI*u)*u*u);
    c.save();c.translate(x+46*(1-u)*(float)sin(i*2+u*6),y);
    c.rotate(15*(1-u)*(float)cos(u*5+i));
    p.setTypeface(Typeface.create("serif",Typeface.BOLD));
